@@ -1,0 +1,25 @@
+{
+	"date": "2026-12-23T19:47:29.700Z",
+	"results": {
+		"bundle.js KB": 1266,
+		"bundle.js gzip KB": 345,
+		"load to ready ms (median)": 1113,
+		"JS heap after load MB": 5,
+		"insert 6000x4000 ms": 2375,
+		"sharpen 24 MP ms": 4348,
+		"sharpen 24 MP longest UI freeze ms": 908,
+		"undo 24 MP ms": 1,
+		"JS heap 24 MP MB": 18,
+		"composite 10 layers ms": 195,
+		"brush frame ms (median)": 16.7,
+		"brush frame ms (max)": 67,
+		"brush render ms (median)": 3.8,
+		"open 10 photos ms": 4495,
+		"move photo frame ms (median)": 16.7,
+		"move photo frame ms (max)": 83,
+		"brush with filters frame ms (median)": 16.7,
+		"brush with filters frame ms (max)": 117,
+		"brush with filters render ms (median)": 5.1,
+		"move 10 layers with filters render ms (median)": 60.9
+	}
+}
