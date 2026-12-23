@@ -10,10 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
@@ -21,3 +21,16 @@ jobs:
       - run: node tools/extension.cjs
       - run: npx playwright install --with-deps --no-shell chromium
       - run: node tests/paintx/extension.cjs
+      - run: |
+          unzip -t PaintX-foundation-unpacked.zip
+          unzip -q PaintX-foundation-unpacked.zip -d build/extracted
+          diff -qr build/extracted build/paintx
+          sha256sum PaintX-foundation-unpacked.zip
+      - run: node tests/paintx/extension.cjs build/extracted
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PaintX-foundation
+          path: PaintX-foundation-unpacked.zip
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0

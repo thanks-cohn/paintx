@@ -5,7 +5,7 @@ const {chromium} = require('playwright');
  try {
  for (const w of [1920,3840]) {
  const page=await browser.newPage({viewport:{width:1400,height:900}});
- await page.goto('http://localhost:8135/');
+ await page.goto('http://localhost:8135/'+(process.env.PAINTX ? 'build/paintx/index.html' : ''));
  await page.waitForFunction(()=>window.Layers && !AppConfig.need_render);
  console.log(JSON.stringify(await page.evaluate(async w=>{
  const h=w*9/16, c=Object.assign(document.createElement('canvas'),{width:w,height:h});
@@ -17,7 +17,7 @@ const {chromium} = require('playwright');
  await image.link.decode();
  await Layers.insert({name:'Text',type:'text',render_function:['text','render'],is_vector:true,x:100,y:100,width:200,height:80,rotate:0,
  params:{boundary:'box',kerning:'metrics',text_direction:'ltr',wrap_direction:'ttb',halign:'left',valign:'top',wrap:'word'},
- data:[[{text:'Hello',meta:{family:'Arial',size:30}}]]});
+ data:[[{text:'Hello',meta:{family:AppConfig.PAINTX?'LiberationSans':'Arial',size:30}}]]});
  const text=AppConfig.layer, samples={};
  const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())));
  for(let i=-1;i<10;i++){
