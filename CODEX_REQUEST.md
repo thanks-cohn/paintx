@@ -9,11 +9,7 @@ Original baseline: `minipaint-baseline` — miniPaint v5.0.1, commit `fd51ccd310
 
 Transform the existing miniPaint foundation into **PaintX**, a lightweight, elegant, intuitive, locally operating Chrome extension for everyday image editing.
 
-The immediate objective is to deliver an installable, functional extension, with its fundamental operations fully understood, documented, and verified.
-
-This is not a request to reinvent an image editor. Use the existing working miniPaint implementation wherever possible. Preserve its established rendering, transformations, object interactions, layer management, and history systems.
-
-Prefer simplification over reconstruction.
+Deliver an installable, functional extension with its fundamental operations fully understood, documented and verified. This is not a new editor built from scratch: retain miniPaint's proven rendering, transformations, object interactions, layer management and history systems. Prefer simplification over reconstruction.
 
 ### Governing principles
 
@@ -25,44 +21,47 @@ Prefer simplification over reconstruction.
 - Maintainability before unnecessary optimization.
 - Evidence before claims of completion.
 
-## 2. Establish the upstream baseline
+### Scope and authority
 
-Before modifying the application:
+This request authorizes a bounded extension adaptation and usability foundation, not a rewrite. The existing upstream architecture and tests are the implementation starting point. Where requirements conflict, prioritize secure operation, preservation of user work, correct editing semantics, and the existing architecture over visual polish. Never silently drop a mandatory requirement; document a genuine limitation and stop short of claiming completion. Do not add unrelated capabilities, parallel state systems, or new frameworks.
 
-1. Inspect the existing repository, dependencies, license, and architecture.
-2. Build and run the unmodified miniPaint baseline.
-3. Identify how its fundamental editing features are implemented.
-4. Document which requested capabilities already work.
-5. Identify existing upstream limitations and defects.
-6. Establish functional and performance baselines for comparison against PaintX.
+Read this entire request and the upstream engineering guide (`CLAUDE.md`) before making changes. Reuse the existing conventions, actions, selectors, shortcuts, tool lifecycle, benchmarks and test harness.
 
-Do not replace functioning upstream systems simply because an alternative implementation appears theoretically preferable.
+## 2. Establish the upstream baseline and qualify in stages
 
-Retain upstream licensing, attribution, and relevant notices.
+Use `minipaint-baseline` as an immutable reference, in a separate checkout/worktree if needed. Do not move that tag or modify `main`. Work on `paintx-foundation`.
 
-## 3. Chrome extension packaging
+### Gate 1 — Unmodified upstream
 
-Create a functional Manifest V3 Chrome extension.
+- Inspect dependencies, licenses, architecture, existing engineering guidance and test/benchmark documentation.
+- Identify the verified Node/npm toolchain compatible with the lockfile. Use a clean dependency install and source build, not the committed historical `dist/` as proof.
+- Run the unmodified application and its existing relevant smoke tests, lint and benchmarks. Run the full upstream suite where resources allow; keep failed, skipped, excluded and blocked results distinct.
+- Record existing behavior, limitations, test failures, performance and capability-to-source mappings. Note which desired operations are already available, which need small adaptations, and which are outside the foundation.
+- Do not repair unrelated upstream failures merely to obtain a green baseline.
 
-The extension should:
+### Gate 2 — Extension adaptation before interface redesign
 
-- Open the PaintX editor when its toolbar icon is clicked.
-- Operate locally and offline.
-- Bundle its required JavaScript, CSS, fonts, and assets.
-- Require only permissions necessary for its current functionality.
-- Avoid unnecessary installation warnings and permission requests.
-- Work without authentication, accounts, subscriptions, or external services.
-- Be installable using Chrome's **Load unpacked** functionality.
+Create and qualify the smallest MV3 adaptation of the existing editor, including basic import, select/move, text, undo and export. Test actual installed extension pages, not just the HTTP development server. Establish safe local operation and resolve packaging/CSP/asset blockers before cosmetic redesign. Keep this adaptation independently reviewable.
 
-The user must be able to download the packaged extension from GitHub, extract it, install it, and immediately begin editing an image.
+### Gate 3 — Simplify the working editor and qualify PaintX
 
-Do not introduce screenshot capture, payment infrastructure, cloud synchronization, or external integrations in this foundation unless explicitly authorized.
+Expose the approved feature surface, adapt the required interactions, then repeat the baseline and extension qualification with the final package.
+
+Record each gate and changes in separate logical commits with evidence. If a required environment or native installation is blocked, record the blocker, qualify what can genuinely be exercised, and mark the build provisional; do not count the gate as passed or claim a completed foundation. Do not spend the entire budget on unrelated baseline failures or unavailable infrastructure.
+
+Retain upstream licensing, attribution and relevant notices.
+
+## 3. Chrome extension packaging and local operation
+
+Create a Manifest V3 Chrome extension. Its toolbar icon opens a new editor browser tab without replacing an existing session. Each tab owns its own document; no custom multi-document system. Bundle required JavaScript, CSS, fonts, workers and assets; operate offline without accounts or external processing. Request only demonstrably necessary permissions; no broad website access, background monitoring or content-script injection.
+
+**First adaptation checkpoint:** inspect `index.html`, webpack and lazy modules. Move executable inline scripts into packaged files; resolve all resources at the extension origin; verify MV3-compatible production code. Do not evade CSP restrictions with insecure sandboxing, remote code or unnecessary permissions.
+
+Package a clean locked-source build in a separate output directory; do not rely on stale committed `dist/` files. Include only required runtime assets and applicable license notices, not secrets, test fixtures, node_modules or repository metadata. Verify actual unpacked installation, startup and editing operations in a fresh offline profile, inspecting console/CSP and network attempts. No capture, payments, cloud or external integrations.
 
 ## 4. Interface design
 
-Retain a conventional image-editing workspace with a clean, distinct PaintX identity.
-
-The following layout is illustrative, not a rigid implementation specification:
+A clean, distinct PaintX identity. The layout is illustrative, not a rigid redesign:
 
 ```text
 PaintX | File ▾  Edit ▾  Image ▾  Layer ▾  View ▾ | Undo  Redo  Export
@@ -79,517 +78,228 @@ Draw / Shapes        |                           |
 Canvas dimensions                                      Zoom level
 ```
 
-### Top toolbar
+- Top: File, Edit, Image, Layer, View; permanent Undo, Redo, Export. Organize secondary commands in dropdowns.
+- Left: Import Image, Select / Move, Crop, Resize, Rotate, Flip, Add Text, Draw, Eraser, Shapes, Fill, Color Picker. Use recognizable labels, or obvious icons with accessible names and tooltips.
+- Center: spacious canvas, conspicuous selection outline, working handles, zoom/pan.
+- Right: contextual properties and layers.
 
-- File
-- Edit
-- Image
-- Layer
-- View
-- Undo
-- Redo
-- Export
+Reuse upstream toolbar/menu/properties/shortcut infrastructure. Use familiar terminology; no parallel UI state. At narrow sizes collapse secondary controls into dropdowns/expandable sections, not collisions or awkward wrapping. No unintentional page overflow; intentional canvas panning is fine. Preserve keyboard navigation, visible focus, accessible labels, disabled states, Escape dismissal and reachable menus.
 
-Use organized dropdown menus for secondary commands.
+Test representative viewport sizes 1920×1080, 1280×720, 1024×768 and 800×600, and actual browser zoom levels 80%, 100%, 125% and 150% (representative combinations, not an exhaustive Cartesian matrix). Essential controls must remain accessible; no phone-optimized editor required.
 
-### Left toolbar
+## 5. Fundamental editing capabilities and feature boundary
 
-Make the most frequently used operations immediately discoverable:
-
-- Import Image
-- Select / Move
-- Crop
-- Resize
-- Rotate
-- Flip
-- Add Text
-- Draw
-- Eraser
-- Shapes
-- Fill
-- Color Picker
-
-### Central workspace
-
-Provide a spacious canvas with clearly recognizable selection boundaries, functional transformation handles, and intuitive zoom and navigation.
-
-### Right sidebar
-
-Provide contextual properties and layer management.
-
-### Responsive behavior
-
-- No overlapping buttons.
-- No awkward wrapping.
-- No inaccessible controls.
-- No unintended horizontal overflow.
-- Collapse secondary controls into dropdowns or expandable sections when necessary.
-- Preserve access to essential functions at smaller window sizes and browser zoom levels.
-
-Use familiar terminology rather than inventing names for conventional operations.
-
-## 5. Fundamental editing capabilities
+Required foundation operations:
 
 | Function | Foundation requirement |
 |---|---|
-| Import Image | Import supported local images |
-| Paste | Paste clipboard images |
-| Drag and drop | Import images into the workspace |
-| Select | Click and focus objects directly |
-| Move | Reposition selected objects |
-| Crop | Crop images or the document |
-| Resize | Change image or canvas dimensions |
-| Rotate | Rotate 90°, 180°, and freely where supported |
-| Flip | Horizontal and vertical |
+| Import Image | Import supported local raster images; PNG, JPEG and WebP at minimum |
+| Paste | Paste clipboard images using the native user-initiated paste event |
+| Drag and drop | Import local image files into the workspace |
+| Select / Move | Select and reposition objects in Select mode |
+| Crop | Crop the document using the proven crop operation |
+| Resize | Distinguish layer resize, document image resize, and canvas-size changes |
+| Rotate | Rotate document 90° left/right/180°; rotate selected layers separately, freely where supported |
+| Flip | Horizontal and vertical, with explicit target |
 | Draw | Basic freehand drawing |
-| Eraser | Erase editable raster content |
+| Eraser | Erase appropriate editable raster content |
 | Fill | Apply color to appropriate regions |
 | Shapes | Basic geometric shapes |
 | Text | Create editable text overlays |
-| Layers | Create, select, reorder, and manage layers |
+| Layers | Create, select, reorder and manage layers |
 | Undo / Redo | Reliable editing history |
 | Zoom / Pan | Navigate without modifying image content |
-| Export | Existing PNG, JPEG, and WebP support |
+| Export | PNG, JPEG and WebP using existing supported encoders and quality controls |
 
-Preserve simple, functioning upstream brightness, contrast, opacity, and selection capabilities where appropriate.
+Preserve simple, functioning upstream brightness, contrast, opacity, and selection capabilities as the initial secondary tools. Preserve supported local editable project save/reopen when it can be exposed through the existing implementation. Do not build a new project format or codec pipeline.
 
-Do not develop additional image codecs, advanced conversion pipelines, or complex new editing systems during this stage.
+Define a compact exposed-feature inventory. Distinguish qualified user-facing features, internally retained upstream dependencies, and intentionally disabled entry points. Do not delete shared upstream code indiscriminately. No new specialized image conversions in this stage.
 
-Where an operation is not supported by upstream or cannot be safely delivered within this scope, document the limitation rather than presenting a nonfunctional control.
+A required foundation capability cannot silently become optional: if unsupported or unsafe in the existing model, report the precise gap and the smallest acceptable adaptation. A blocked required capability means the foundation is not complete. For explicitly conditional capabilities, hide unavailable controls and document why.
 
 ## 6. Object selection and focus — critical requirement
 
-This is one of the most important requirements of PaintX.
+Clicking an object must allow immediate interaction **in Select / Move mode**, not override other tools.
 
-The user must be able to click an object and immediately interact with it.
-
-### Expected behavior
-
-- Clicking an image selects the image.
-- Clicking text selects the text.
-- Clicking another object transfers focus naturally.
-- Clicking and dragging a selected object moves it.
-- Dragging resizing handles resizes the object.
-- Using the rotation handle rotates the object.
-- Double-clicking editable text permits editing.
-- Pressing Delete removes the selected object when appropriate.
-- Clicking an available layer selects its corresponding canvas object.
-
-The user must not be required to manually deselect an object, change tools repeatedly, refresh the application, or perform unrelated actions before selecting another object.
-
-Document the complete event and state flow responsible for these interactions.
-
-Specifically identify:
-
-- Pointer event ownership.
-- Hit testing.
-- Active tool behavior.
-- Selected layer identity.
-- Keyboard focus versus canvas selection.
-- Transformation state.
-- Text editing state.
-- How ongoing interactions are completed or cancelled.
-- How selection transfers between objects.
-
-Do not introduce independent, conflicting sources of selection state.
-
-## 7. Text editing and fonts
-
-Text must remain an editable layer rather than being permanently rasterized immediately after creation.
-
-When the user clicks **Add Text**, text entry should become immediately available.
-
-When a text layer is selected:
-
-- Changing the font applies immediately.
-- Changing the font size applies immediately.
-- Changing the color applies immediately.
-- Changing supported alignment and typography properties updates the text.
-- Moving, resizing, and rotating the text functions correctly.
-- Switching to an image layer works normally.
-
-Include a small, legally redistributable, locally bundled selection of fonts covering several visual styles.
-
-Suggested initial package:
-
-| Font | Style |
+| Active tool | Canvas interaction |
 |---|---|
-| Inter | Modern sans-serif |
-| Roboto | General-purpose sans-serif |
-| Lora | Serif |
-| Montserrat | Geometric sans-serif |
-| Pacifico | Handwritten |
-| JetBrains Mono | Monospace |
+| Select / Move | Select eligible visible objects; drag; resize/rotate handles |
+| Text | Create/edit text, then transfer back to Select mode |
+| Brush / Eraser | Draw/erase appropriate editable content |
+| Crop | Define/adjust crop region |
+| Pixel Selection | Define/adjust selection region |
+| Shapes / Fill / Color Picker | Apply the active tool's intended operation |
 
-Verify redistribution licenses and preserve notices.
+- In Select mode, selecting image↔text requires one ordinary click, not manual deselection, refresh or repeated tool toggles. Allow ordinary direct dragging when supported. Double-click text to edit. Finish pending text modifications without swallowing the next valid selection gesture. Leaving deliberate text/drawing mode may require choosing Select once.
+- Follow existing hit tests and stack order: topmost eligible visible object; underlying objects via Layers panel. Hidden layers cannot be canvas hits; locked layers inspectable but not editable.
+- Distinguish active tool, active layer, pixel mask and DOM focus; reuse `config.layer`, app registries, `finish_changes()` and existing shortcut/action system. No competing selection authorities or duplicate listeners.
+- Text, input and IME focus owns editing keys; Delete, Paste and text undo must not delete/mutate layers accidentally. With canvas focus, Delete removes active selected pixels where applicable; otherwise removes eligible selected layer. Dialogs/menus, pan/zoom do not mutate objects.
+- Resolve pointer-up, cancellation, Escape, lost pointer/capture, blur, tool/dialog transitions and async failures without stuck overlays, locks or stale targets. Capture intended layer identity for async work so a later selection cannot redirect a pending change.
+- Preserve upstream multiselection with explicit target semantics; no unintended edits to other layers.
 
-Do not introduce a large font management infrastructure or hundreds of fonts at this stage.
+Document hit testing, event ownership, selection/focus, tool transitions, transformations, pending commits and cancellation. Qualify actual input workflows, not only internal calls.
 
-The purpose of the initial font package is to demonstrate and verify reliable typography switching.
+## 7. Text editing and offline fonts
+
+Text stays editable. Add Text must offer immediate typing after creation/placement using the established upstream editor. If the text tool needs one placement click, show that mode clearly; after placement typing is live without Apply, extra focus or unrelated actions. A direct Add Text command that creates a layer must focus it immediately.
+
+For selected text, font/size/color and supported typography changes update the intended selected text range, or the entire layer if no range is selected. With no text target, attributes affect the next text object only. Preserve editing focus and text selection, support movement/rotation, distinguish resizing the text box from scaling glyphs, and document history coalescing.
+
+Bundle a small licensed local package (suggested: Inter, Roboto, Lora, Montserrat, Pacifico, JetBrains Mono; documented redistributable equivalents acceptable). Verify actual faces/variants and retain notices. No remote font acquisition or elaborate font manager.
+
+**Known conflict:** `src/js/tools/text.js` uses WebFontLoader's Google font path. Adapt it to the actual packaged font files, register/load before measuring, invalidate existing metrics/render caches as needed, report failures visibly and prevent stale async font completion from targeting the wrong layer. Rapid dropdown changes must resolve to the latest intended font. Disable remote font paths. Verify actual font rendering and export in a fresh offline profile, not merely dropdown labels. Test typing, text ranges, IME, typography, focus switching, handles and undo/redo.
 
 ## 8. Layer management
 
-Layer management must be immediately understandable.
-
-Provide:
-
-- Layer selection.
-- Layer naming.
-- Visibility.
-- Opacity.
-- Locking.
-- Duplication.
-- Deletion.
-- Clickable upward and downward ordering controls.
-- A recognizable layer context menu.
-
-Use these exact ordering labels:
+Provide selection, naming, visibility, opacity, locking, duplication, deletion and clickable up/down controls. The context menu must visibly include:
 
 - **Send to Top**
 - **Move Up**
 - **Move Down**
 - **Send to Bottom**
 
-Reordering must affect the actual rendered stacking order immediately without altering the layer's content, coordinates, or dimensions.
+Use existing tree/sibling ordering and actions, not a separate order array. Reorder in the same parent stack; Top/Bottom mean first/last applicable sibling. Upstream `actions/reorder-layer.js` may enter/leave groups; scope PaintX commands to prevent silent reparenting, retaining upstream group semantics internally. Grouping controls may remain hidden. Respect existing lock behavior; define multi-selection behavior explicitly rather than modifying unintended layers.
 
-Retain the selected layer after reordering.
-
-Each completed ordering operation must be independently undoable.
-
-Disable ordering actions that are unavailable because the layer has already reached the relevant boundary.
-
-If a graphical grabber asset is used, make it independently replaceable without modifying interaction logic.
+A completed ordering operation must be a single meaningful undo step, not many asynchronous Move Up actions. Retain content, coordinates, dimensions, parent, selected layer and unaffected siblings' relative order. Disable boundary operations; verify actual rendered stacking as well as row order and undo/redo. Check zero/one remaining layers and deletion. If using a grabber, make its asset replaceable and provide real drag functionality or avoid a misleading drag affordance.
 
 ## 9. Selection tools
 
-Preserve functioning rectangular and elliptical selection tools where supported by miniPaint.
+Preserve rectangular/elliptical pixel selection. Right-click within a relevant active region offers applicable existing Copy, Cut, Delete, Deselect commands; suppress native context menu only there, provide a keyboard-accessible equivalent, and never override text-input context menus. Distinguish pixel-mask from whole-layer operations.
 
-When a user right-clicks inside an active selection, provide a contextual menu containing appropriate existing selection operations, such as:
-
-- Copy
-- Cut
-- Delete
-- Deselect
-
-Only present operations whose semantics are implemented and tested.
-
-Clearly distinguish between selecting a pixel region and selecting an entire layer.
+Reuse existing mask and transform actions. Copy selected pixels from the active layer unless explicitly labeled otherwise; document alpha, empty masks, non-raster/locked targets. Cut must not delete if copying failed. Prefer native paste events and authorized user gestures; if menu paste is unavailable, guide Ctrl+V instead of requesting broad clipboard access. Test masks on transformed layers, copy output, undoable cut/delete and cancellation. Only show working operations.
 
 ## 10. Canvas and transformation behavior
 
-Distinguish between:
+Separate canvas/document dimensions, raster dimensions, layer geometry, viewport and zoom. Label the operation target:
 
-- Canvas dimensions.
-- Image dimensions.
-- Layer coordinates.
-- Object transformations.
-- Viewport dimensions.
-- Zoom level.
+- **Rotate Canvas / Document** 90° left/right or 180° rotates the complete composition, including applicable layers and selection, swaps dimensions for quarter-turns without unintended clipping. A full-document 1920×1080 image becomes 1080×1920. The ordinary left-toolbar Rotate command defaults to this clearly labeled operation.
+- **Rotate Layer** changes selected eligible objects independently with documented canvas policy. Upstream `image/rotate.js` rotates selected layers and expands without shrinking document bounds; it is not equivalent to a complete document quarter-turn. Reuse its geometry/actions when applicable; do not accidentally change all upstream layer-rotation semantics.
+- **Resize Image / Document** changes composition dimensions and contents as specified; **Resize Layer** changes object dimensions; **Canvas Size** changes bounds without silently resampling layers.
+- Crop the document deliberately and undoably; label layer crop separately if supported. Flip has explicit document/layer target.
 
-These concepts must not be accidentally conflated.
+Document-level transforms must handle visible and hidden content consistently and define the behavior of locked layers, groups and masks using upstream document-transform conventions; if a target/type cannot be safely transformed, refuse the operation before any partial mutation with a clear reason. Layer-only operations honor layer locks. Preserve masks and editable text; no incidental rasterization or destructive off-canvas movement. Rendering/export may clip to document bounds, but off-canvas content is recoverable until explicit destructive crop. Validate dimensions/resource limits before allocation; cancellation/failure preserves usable state.
 
-For example, rotating an entire 1920 × 1080 document by 90° should produce a 1080 × 1920 document without unintended clipping.
-
-Rotating an individual layer must have separately defined behavior.
-
-Dragging an object beyond the canvas boundary must not silently destroy its contents.
-
-Canvas navigation and zoom must not modify the underlying image or create unnecessary undo entries.
-
-Document the transformation mathematics and the boundaries of supported behavior.
+Document coordinate spaces, pivots, rounding, bounds, text-box resize and aspect ratio. Test single and multi-layer document rotation with asymmetric pixel/orientation fixtures, four quarter-turns, layer rotation separately, masks, alpha, drawing afterward, non-default zoom and undo/redo.
 
 ## 11. Undo and redo
 
-Undo and redo are mandatory foundation capabilities.
+Always-visible toolbar buttons and conventional shortcuts. Use existing `app.State.do_action(...)`, actions and `Bundle_action`. No duplicate undo stack. Movement, resize, rotation, crop, draw, text, reorder, deletion and other exposed editing commands must be undoable.
 
-Provide permanent, readily accessible toolbar buttons and conventional keyboard shortcuts.
+One completed gesture/command = one meaningful history step, with documented coalescing for text/slider editing. Preserve intentional upstream mask/tool/selection history when necessary; no extraneous content undo entries from menus, zoom or scrolling. Document any selection-history semantics. Preserve upstream history limits, compression/freeing and redo invalidation after new edits.
 
-The history system must support:
-
-- Moving an object.
-- Resizing.
-- Rotation.
-- Cropping.
-- Drawing.
-- Text modifications.
-- Layer reordering.
-- Layer deletion.
-- Other supported editing operations.
-
-A completed drag gesture should ordinarily produce one meaningful undo operation, not hundreds of intermediate entries.
-
-Selection changes, opening menus, zooming, and scrolling should not unnecessarily pollute editing history.
-
-Preserve the existing upstream history mechanism wherever it is functional.
+Complete dependent mutations through existing state controller; do not use unrelated persistence/encoding as a global input lock. On failure/cancellation recover consistent layer/render state. Test repeated undo/redo, branching after undo, asynchronous actions, deletion and rendered output/state.
 
 ## 12. Performance requirements
 
-The application should feel responsive during ordinary editing.
+Reuse upstream benchmark harness. Compare baseline and PaintX with same machine, browser, fixture/config and warmed/cold conditions. Include 1920×1080 and 3840×2160 image+text fixtures; time rotation, moving, resizing, rapid layer/font switching, decode, export and applicable history/persistence. Target at least 10 measured samples after warm-up where feasible; report sample count, median, slow-tail latency (e.g. p95), visible interaction responsiveness and memory behavior, with environment and measurement limitations.
 
-Investigate and document the cost of:
+Avoid encoding/persistence on every pointer movement, redundant canvas/UI reconstruction, unbounded history, and artificial input locks. Preserve caches/history limits unless measurements justify a focused change. Investigate reproducible material regressions (roughly >20% latency as an investigation threshold rather than a universal hardware guarantee), stalls, lost input and memory growth. Report absolute latency and causes; do not claim improvement on noisy/non-comparable results. No new workers/caches/schedulers without need. Unacceptable or unverified ordinary editing performance remains an open qualification issue.
 
-- Image decoding.
-- Canvas rendering.
-- Pointer movement.
-- Layer transformations.
-- Text rendering.
-- Undo history storage.
-- Image encoding.
-- Project persistence, where applicable.
+## 13. Data transparency, privacy and document safety
 
-Avoid:
+Document image memory/storage, original-byte handling, decoding/re-encoding, persistence, editor closure, permissions, network, metadata, color/alpha and export. No silent uploads, analytics, telemetry or external processing. Disable reachable remote URL/HTML-paste acquisition, online fonts, model download and excluded online functionality; diagrams or hidden buttons alone do not prove local behavior. Preserve sanitization, reject malformed/unsupported files safely and verify actual offline/network behavior. No broad permissions merely to skip user gestures.
 
-- Unnecessary full-image encoding during pointer movement.
-- Unnecessary persistence writes for every mouse movement.
-- Repeated expensive canvas reconstruction.
-- Unbounded history allocations.
-- Redundant UI reconstruction.
-- Artificial interaction locks that prevent users from selecting other objects.
-
-Establish measurable performance baselines using representative image sizes, including approximately:
-
-- 1920 × 1080
-- 3840 × 2160
-
-Measure rotation, movement, resizing, and layer switching.
-
-Record the hardware, browser version, test conditions, latency, and observed limitations.
-
-Do not claim performance improvements without measurement.
-
-## 13. Data transparency and privacy
-
-The foundation should prioritize fully local operation.
-
-Document:
-
-- Where imported images exist in memory or storage.
-- Whether original image bytes are preserved.
-- When image contents are decoded or re-encoded.
-- What data is persisted.
-- Where project data is stored, if supported.
-- What happens when the editor closes.
-- What extension permissions exist and why.
-- Whether any network requests occur.
-- What happens to image metadata during export.
-- What happens to transparency during export.
-- How each supported format is encoded.
-
-No silent uploads, analytics, telemetry, or external image-processing services.
-
-Do not promise preservation of image metadata, bit depth, color profiles, or exact source bytes unless verified for the particular operation.
+- Export creates a new output by default. Never silently overwrite an imported original. Explicit Save to an existing file requires informed intent and necessary browser authorization.
+- Separate editable project Save (existing upstream format, if supported) from flattened image Export. Export does not guarantee saved editable layers; don't mark editable work durably saved solely because an image was exported.
+- Reuse upstream document-file and dirty tracking. When New/Open replaces modified work, offer save/discard/cancel; cancellation preserves contents. Import Image adds to the current document.
+- Use browser-supported unsaved-work protection for native tab close/reload where possible; browser controls warning text/availability. No custom save dialog promise or asynchronous save on unload. Provide explicit Save/Export while open.
+- Independent tabs own independent documents; shared settings must not cross-mutate editing state. No new cross-tab workspace/persistence system.
+- Test save/export, dirty state, cancellation, supported project reopen, closing/reopening and independent tabs. Verify actual exported MIME/signature, dimensions, visible content, alpha and quality; communicate JPEG background handling. No original-byte, metadata, color profile, bit depth or lossless guarantee without operation-specific evidence.
 
 ## 14. Agent Auto-Upkeep Principle
 
-Establish the **Agent Auto-Upkeep Principle** as a governing engineering standard for PaintX.
+Future developers and authorized agents must be able to locate any subsystem, understand its purpose, authoritative state, inputs, outputs and dependencies, reproduce behavior, modify safely, detect regressions and present evidence for owner approval.
 
-The project must be sufficiently understandable that future developers and authorized AI agents can:
-
-1. Identify the relevant subsystem.
-2. Understand its intended behavior.
-3. Locate its implementation.
-4. Understand its dependencies and side effects.
-5. Reproduce existing behavior.
-6. Modify it safely.
-7. Detect regressions.
-8. Present evidence of changes for owner approval.
-
-The objective is to minimize dependence on the original developer's personal knowledge.
-
-Future upkeep must not require repeatedly reverse-engineering the entire application.
+Preserve upstream `CLAUDE.md` and test documentation. For significant PaintX deviations, record upstream behavior, reason, change, impacted code/dependencies, regression coverage and how to revert/reconcile with upstream. Use existing source, commits, feature and provenance docs rather than new bookkeeping infrastructure. Future changes remain owner-authorized; no automatic merge/publish.
 
 ## 15. Documentation requirements
 
-Create a concise, authoritative documentation system.
+Keep a concise authoritative, discoverable documentation system using existing upstream guidance.
 
 | Document | Purpose |
 |---|---|
-| `AGENTS.md` | Entry point and governing development rules |
-| `docs/PRODUCT_SCOPE.md` | Included and excluded functionality |
-| `docs/ARCHITECTURE.md` | Subsystems and implementation relationships |
-| `docs/FEATURE_MAP.md` | Features mapped to actual source code and tests |
-| `docs/STATE_MODEL.md` | Selection, focus, layers, canvas, and history |
-| `docs/UPSTREAM.md` | miniPaint provenance and modifications |
-| `docs/TESTING.md` | Reproducible testing and qualification procedures |
-| `docs/KNOWN_ISSUES.md` | Defects, uncertainties, and limitations |
+| `AGENTS.md` | Entry point, commands, governing rules, links to upstream guidance |
+| `docs/PRODUCT_SCOPE.md` | Exposed, retained-internal and excluded features |
+| `docs/ARCHITECTURE.md` | Subsystems, dependencies, data flow |
+| `docs/FEATURE_MAP.md` | Features, intended behavior, real source and tests |
+| `docs/STATE_MODEL.md` | Selection, focus, layers, canvas, lifecycle and history |
+| `docs/UPSTREAM.md` | Provenance, licenses and meaningful deviations |
+| `docs/TESTING.md` | Reproducible qualification, benchmark and installation procedures |
+| `docs/KNOWN_ISSUES.md` | Defects, uncertainties, reproduction steps and unverified results |
 | `docs/AGENT_AUTO_UPKEEP.md` | Long-term maintenance principle |
 
-Consolidate overlapping documents if doing so improves clarity.
-
-Avoid documentation bloat, redundant descriptions, and speculative architectural diagrams that do not reflect the real implementation.
-
-### Feature traceability
-
-Every exposed editing command should be traceable through the relevant implementation:
-
-```text
-User interaction
-       ↓
-Event handler
-       ↓
-Editing operation
-       ↓
-Document or layer state
-       ↓
-Rendering and history
-       ↓
-Observable result
-```
-
-Adapt this mapping to the actual upstream architecture rather than introducing unnecessary abstraction merely to match the diagram.
+Paths may be consolidated except the root agent entry point and the Agent Auto-Upkeep principle. Avoid duplication; link relevant existing documentation. Trace exposed commands through interaction → handler → action → state → rendering/history → observable result, reflecting actual implementation rather than introducing layers to match a diagram. Include permissions, offline assets, dependency choices, document safety and performance.
 
 ## 16. Transparency and determinism audit
 
-Audit every major subsystem.
+For every major subsystem, identify purpose, source, authoritative state, inputs/outputs, dependencies, side effects, expected error/cancellation behavior, known failure conditions, test links, manual qualification and remaining uncertainty.
 
-For each subsystem, document:
+Distinguish application-controlled determinism (e.g., command outcomes and state transitions) from browser/hardware/font/codec-dependent rendering and external dependencies. For supported operations, replay fixed input/action sequences and compare state and applicable output (exact pixels where valid under pinned conditions, documented tolerance or semantic checks where appropriate). Report reproducibility limits, original fixture, browser and toolchain versions. Do not promise cross-platform byte-identical rendering or claim 100% determinism merely because tests pass.
 
-- Its purpose.
-- Its source location.
-- Its authoritative state.
-- Its inputs and outputs.
-- Its dependencies.
-- Its side effects.
-- Its known failure conditions.
-- Its automated test coverage.
-- Its manual qualification status.
-- Any remaining uncertainty.
-
-Specifically distinguish:
-
-- Application-controlled deterministic behavior.
-- Browser-dependent behavior.
-- Hardware-dependent behavior.
-- Font-rendering differences.
-- Image codec differences.
-- External dependency behavior.
-
-Our aspiration is maximum practical transparency, predictability, and determinism.
-
-Do not claim 100% determinism merely because tests pass. Document what is outside the application's control and what guarantees can actually be established.
+Use a simple evidence classification: verified automated, verified manual, inspection only, failed, blocked, or not tested. Preserve the distinction even when qualification evidence is incomplete. The aspiration is maximum practical transparency and predictability, not an unsupported guarantee.
 
 ## 17. Functional qualification
 
-Tests must verify complete user workflows, not merely isolated functions.
+Extend upstream Playwright smoke/benchmark suites. HTTP application tests do not certify installed extensions; qualify actual extension-origin pages and actual installed Chrome where available. Acceptance tests use real pointer/keyboard inputs; internal state setup is allowed for fixtures/unit tests, not as a substitute for user interactions. Check state plus rendered/exported output.
 
 ### Mandatory end-to-end scenario
 
-Execute the following sequence using actual pointer and keyboard interactions:
+1. Open PaintX using its extension icon; import an image.
+2. Select, move, resize via handle and rotate it.
+3. Add Text (ordinary placement if needed), type immediately, change font and color.
+4. Return to normal Select mode, click image and drag it without manually deselecting/resetting.
+5. Click text, resize and rotate it.
+6. Send image to top, move text above it.
+7. Draw on an appropriate layer, crop the document.
+8. Undo and redo several operations.
+9. Export; verify actual format, dimensions, stacking and visible output.
 
-1. Open PaintX.
-2. Import an image.
-3. Select the image.
-4. Move it.
-5. Resize it using a transformation handle.
-6. Rotate it.
-7. Add a text layer.
-8. Immediately type into the text layer.
-9. Change its font.
-10. Change its color.
-11. Click directly on the image again.
-12. Move the image without manually resetting focus.
-13. Click the text again.
-14. Resize and rotate the text.
-15. Send the image to the top.
-16. Move the text above the image.
-17. Draw on an appropriate layer.
-18. Crop the image or document.
-19. Undo several operations.
-20. Redo those operations.
-21. Export the final image.
-22. Verify the exported image's actual dimensions and visible contents.
-
-The entire sequence must work without refreshing the page, encountering stale focus, or resetting internal application state.
+No refreshing, stale focus, unexplained lost gestures or state resets.
 
 ### Additional qualification
 
-- Repeated switching between image and text layers.
-- Deleting selected layers using the keyboard.
-- Layer ordering at upper and lower boundaries.
-- Undo and redo after multiple different operations.
-- Repeated 90° rotations.
-- Different browser window sizes.
-- Browser zoom changes.
-- Clipboard import.
-- Offline operation.
-- Extension unloading and reopening.
-- Export format and image dimension verification.
+- Rapid image↔text switching, IME/text styles/ranges and keyboard focus; overlap, lock/hide, multiselection, layer deletion/boundaries and all four order commands.
+- Gesture cancellation, blur/lost input, pending action failures, modal/tool transitions, zoom and manipulation handles.
+- 1920×1080→1080×1920 document rotation fixture, multi-layer turns, four quarter-turns, mask/crop/resize, layer rotation separately and undo/redo.
+- Clipboard paste/selection Copy/Cut/Delete, denial, local drag/drop, malformed files, offline cold start and real local font rendering.
+- Console/CSP, permissions/network, responsive viewport/zoom and keyboard access.
+- Save/export/reopen where supported, dirty/cancel, last-layer deletion, independent tabs, closing/reopening.
+- PNG/JPEG/WebP output signatures, dimensions, content, alpha/quality, no silent source overwrite.
 
-Test both the application environment and the actual unpacked Chrome extension where possible.
-
-**A test that could not be executed is not a passing test.**
+Rerun applicable baseline tests/benchmarks and full upstream suite where feasible. The upstream changed-test selector is heuristic and depends on the comparison ref/working tree: explicitly select the baseline reference or the required suites so committed changes do not disappear from qualification. Classify unrelated baseline failures and intentional exclusions with evidence. Do not weaken assertions, hide required failing commands or count an unavailable native browser/permission dialog as a pass. If native installation or platform qualification is blocked, report provisional status and exact manual steps. **A test that could not be executed is not a passing test.**
 
 ## 18. Strict scope exclusions
 
-Do not implement the following during this foundation stage:
+Do not implement or expose: new TIFF/AVIF/HEIC/RAW or specialized codec pipelines; PSNR/SSIM/advanced fidelity analysis; batch processing; AI; Stripe/payments/premium gating; cloud/Chutey integration; global screenshot capture; large font management; elaborate multi-document workspace; replacement rendering/history/layer engines.
 
-- New TIFF, AVIF, HEIC, RAW, or other specialized codec pipelines.
-- Advanced image fidelity analysis.
-- PSNR or SSIM.
-- Batch processing.
-- AI functionality.
-- Stripe or payment infrastructure.
-- Premium feature gating.
-- Cloud synchronization.
-- Chutey integration.
-- Global screenshot capture.
-- Large custom font management systems.
-- Elaborate multi-document workspace infrastructure.
-- Unnecessary custom rendering engines.
-
-These can be considered after the foundation is proven.
-
-Do not remove underlying upstream code indiscriminately merely because its controls are not currently exposed. First understand its dependencies.
+Upstream contains some excluded capabilities. Disable user-facing entry points across menus, toolbar, search, shortcuts, URL/query and alternate routes, especially network-dependent paths. Preserve shared code/dependencies and unrelated useful tests. No indiscriminate deletion or duplicate architectural layer. Additional functionality and major redesigns require owner authorization.
 
 ## 19. GitHub deliverables
 
-Work exclusively on `paintx-foundation`.
+Work exclusively on `paintx-foundation`. Push complete source, required local assets/licenses, locked build instructions, documentation, regression tests, benchmark/qualification report, GitHub Actions workflow and installable ZIP in reviewable commits. Keep essential evidence on GitHub, sanitized and using synthetic/licensed fixtures; no secrets or personal images. Respect upstream generated-file conventions.
 
-Deliver:
-
-- Complete source code.
-- Reproducible build instructions.
-- Pinned dependencies and applicable lockfiles.
-- Documentation.
-- Automated regression tests.
-- Performance qualification results.
-- GitHub Actions build workflow.
-- An installable extension ZIP.
-- A qualification report.
-
-Push completed work to GitHub, retaining nothing essential exclusively in the development environment.
-
-The extension artifact should be named clearly:
-
-`PaintX-foundation-unpacked.zip`
-
-After extraction, `manifest.json` should be directly accessible inside the extension's installation directory.
-
-Provide the exact GitHub Actions artifact download link, its retention information, the associated commit hash, and verified Linux and Windows installation instructions.
-
-Do not merge into `main`, publish to the Chrome Web Store, or create a public release without authorization.
+Artifact: `PaintX-foundation-unpacked.zip`. Verify contents/checksum, `manifest.json` at installation ZIP root and all referenced assets. If Actions wraps it in an outer archive, provide exact extraction steps. Test the extracted package as well as source. Report commit, exact Actions run/artifact link, retention/expiry, checksum and reproducible build instructions. Give Linux/Windows Load unpacked directions from verified layout, distinguishing instructions from actual platform qualification. Disclose failed verification rather than claiming success. Do not merge `main`, create a public release, or publish to Chrome Web Store without authorization.
 
 ## 20. Definition of done
 
-The foundation is complete when:
+- [ ] Gates 1–3 have documented baseline, extension and final qualification evidence.
+- [ ] PaintX can be installed as an actual Chrome extension and operated offline.
+- [ ] All required primary editing tools function and excluded tools are not exposed.
+- [ ] Image/text selection switches correctly in Select mode; drawing/editing modes do not collide.
+- [ ] Transform handles work; document quarter-turns have correct dimensions and layer rotation is separate.
+- [ ] Bundled fonts genuinely render offline, and text styles apply immediately to the correct target.
+- [ ] All four layer ordering operations are correct and undoable.
+- [ ] Undo/redo and destructive operations behave predictably.
+- [ ] Import, export, original-file protection and supported document lifecycle are verified.
+- [ ] Exports match intended format, dimensions and content.
+- [ ] Ordinary editing is responsive with documented measured results and no unresolved material regression.
+- [ ] Interface remains accessible without collisions in the tested desktop/zoom matrix.
+- [ ] Actual implementation and upstream deviations are traceable and understood.
+- [ ] Known limitations and all unverified results are explicitly recorded.
+- [ ] Regression tests are reproducible, relevant upstream tests preserved, and final package verified.
+- [ ] Installable ZIP is available through GitHub Actions with exact installation instructions, checksum and retention information.
 
-- [ ] PaintX can be installed as a Chrome extension.
-- [ ] The editor opens and functions offline.
-- [ ] All included primary editing tools function.
-- [ ] Images and text can be selected interchangeably.
-- [ ] Transformation handles work.
-- [ ] Fonts and colors apply immediately.
-- [ ] Layer ordering works.
-- [ ] Undo and redo work.
-- [ ] Exported images match intended results.
-- [ ] Ordinary editing is responsive.
-- [ ] The interface adapts without collisions.
-- [ ] The actual implementation is documented.
-- [ ] Known limitations are explicitly disclosed.
-- [ ] Regression tests are reproducible.
-- [ ] The installable ZIP is available on GitHub.
-
-If any requirement remains unverified, identify it explicitly instead of declaring the entire task complete.
+Mandatory feature failures, incomplete native qualification, unsafe data handling, or unverified required packaging prevent a claim of complete success. Report the actual status and a bounded remediation/manual qualification path instead. No unsupported claim that a feature, test, or platform has passed.
 
 ---
 
