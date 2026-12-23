@@ -1,0 +1,82 @@
+const {expect} = require('@playwright/test');
+const fixture = require('./fixture.cjs');
+
+module.exports = async function controls({page, menu, point, drag}) {
+	const idle = async () => {
+		await page.waitForFunction(() => !AppConfig.background_tasks && !AppConfig.need_render);
+		await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+	};
+	const load = async payload => {
+		const [chooser] = await Promise.all([page.waitForEvent('filechooser'),menu('File','Import Image')]);
+		await chooser.setFiles(payload);
+	};
+	const dimensions = () => page.evaluate(() => [AppConfig.WIDTH,AppConfig.HEIGHT]);
+	const pixel = (x,y) => page.evaluate(([x,y]) => {
+		const ctx = FileSave.build_save_canvas('PNG','All').canvas.getContext('2d');
+		return [...ctx.getImageData(x,y,1,1).data];
+	}, [x,y]);
+	await load({name:'invalid.png',mimeType:'image/png',buffer:Buffer.from('not a png')});
+	await expect(page.getByText('Choose a PNG, JPEG or WebP image.')).toBeVisible();
+	expect(await page.evaluate(()=>AppConfig.layer.type)).toBeNull();
+	await load(await fixture(page,1920,1080));
+	await page.waitForFunction(()=>AppConfig.WIDTH==1920 && !AppConfig.background_tasks);
+	await menu('View','Fit Image');
+	await idle();
+	const red = [223,65,41,255];
+	expect(await pixel(20,20)).toEqual(red);
+	await menu('Image','Rotate Document Right 90°');
+	await idle();
+	expect(await dimensions()).toEqual([1080,1920]);
+	expect(await pixel(1059,20)).toEqual(red);
+	expect((await pixel(20,1899))[3]).toBe(0);
+	await page.keyboard.press('Control+z');
+	await idle();
+	expect(await dimensions()).toEqual([1920,1080]);
+	await menu('Image','Rotate Document 180°');
+	await idle();
+	expect(await pixel(1899,1059)).toEqual(red);
+	await menu('Image','Rotate Document 180°');
+	await idle();
+	expect(await pixel(20,20)).toEqual(red);
+	console.log('Malformed import and 1920×1080 document turns verified');
+	await menu('View','Fit Image');
+	await idle();
+	await page.mouse.move(...await point(260,260));
+	await page.mouse.down();
+	await page.mouse.move(...await point(320,360),{steps:6});
+	await page.keyboard.press('Escape');
+	await page.mouse.up();
+	await idle();
+	expect(await page.evaluate(()=>[AppConfig.layer.x,AppConfig.layer.y])).toEqual([0,0]);
+	await page.locator('#tools_container #selection').click();
+	await drag(await point(100,100),await point(350,250));
+	await idle();
+	expect(await page.evaluate(()=>window.Selection.has_selection())).toBe(true);
+	const rightClick = async () => page.mouse.click(...await point(190,160),{button:'right'});
+	await rightClick();
+	await expect(page.locator('.px-commands button')).toHaveText(['Copy','Cut','Delete','Deselect']);
+	await page.keyboard.press('Escape');
+	await expect(page.locator('.px-commands')).toHaveCount(0);
+	await page.evaluate(()=>Object.defineProperty(navigator.clipboard,'write',{configurable:true,value:()=>Promise.reject(new Error('simulated denial'))}));
+	await rightClick();
+	await page.locator('.px-commands').getByText('Cut').click();
+	await expect(page.getByText('Can not write to Clipboard.')).toBeVisible();
+	expect(await pixel(190,160)).toEqual(red);
+	await page.evaluate(()=>delete navigator.clipboard.write);
+	await page.keyboard.press('Delete');
+	await idle();
+	expect((await pixel(190,160))[3]).toBe(0);
+	await page.keyboard.press('Control+z');
+	await idle();
+	expect(await pixel(190,160)).toEqual(red);
+	await page.keyboard.press('Control+d');
+	await idle();
+	expect(await page.evaluate(()=>window.Selection.has_selection())).toBe(false);
+	console.log('Escape, selection context, denied cut, delete, undo and deselect passed');
+	for(const type of ['image/jpeg','image/webp']){
+		const before=await page.evaluate(()=>AppConfig.layers.length);
+		await load(await fixture(page,150,110,type));
+		await page.waitForFunction(n=>AppConfig.layers.length==n+1 && !AppConfig.background_tasks,before);
+	}
+	console.log('JPEG and WebP imports passed');
+};

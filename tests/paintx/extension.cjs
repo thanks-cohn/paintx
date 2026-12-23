@@ -6,8 +6,8 @@ const dir = path.resolve(process.argv[2] || 'build/paintx');
 (async () => {
 	const context = await chromium.launchPersistentContext('', {
 		executablePath: process.env.CHROMIUM || chromium.executablePath(),
-		ignoreDefaultArgs:['--disable-extensions'], headless: true, viewport:{width:1280,height:720}, acceptDownloads:true,
-		args:process.env.HTTP_FIXTURE ? [] : ['--disable-extensions-except='+dir, '--load-extension='+dir],
+		ignoreDefaultArgs:['--disable-extensions'], headless: !process.env.TOOLBAR, viewport:{width:1280,height:720}, acceptDownloads:true,
+		args:process.env.HTTP_FIXTURE ? [] : ['--force-renderer-accessibility','--disable-extensions-except='+dir, '--load-extension='+dir],
 	});
 	const errors = [];
 	try {
@@ -24,25 +24,32 @@ const dir = path.resolve(process.argv[2] || 'build/paintx');
 			url = new URL('index.html', worker.url()).href;
 		}
 		await context.setOffline(true);
-		const page = await context.newPage();
+		let page;
+		if (process.env.TOOLBAR) {
+			const first = context.pages()[0];
+			const run = require('node:util').promisify(require('node:child_process').execFile);
+			const click = run('/usr/bin/python3',['tests/paintx/toolbar.py']).catch(error=>{
+				console.error(error.stdout, error.stderr);
+				throw error;
+			});
+			[page] = await Promise.all([context.waitForEvent('page'),click]);
+			await page.waitForURL(url);
+			expect(first.isClosed()).toBe(false);
+			console.log("Toolbar opened an independent editor tab");
+		}
+		else page = await context.newPage();
 		page.setDefaultTimeout(20000);
 		page.on('pageerror', e=>errors.push(e.message));
 		page.on('console', msg=>{if(msg.type()=='error') errors.push(msg.text().slice(0,200))});
 		context.on('request', r=>{if(/^https?:/.test(r.url()) && !r.url().startsWith(new URL(url).origin+'/')) errors.push(r.url())});
 		page.on('response',r=>{if(r.status()>=400) errors.push(r.url())});
-		await page.goto(url);
+		if (!process.env.TOOLBAR) await page.goto(url);
 		await page.waitForFunction(()=>window.Layers && !AppConfig.need_render);
 		expect(await page.evaluate(()=>[...document.fonts].filter(f=>f.status=='loaded').length)).toBe(12);
 		async function menu(name,item) {
 			await page.getByRole('menuitem',{name,exact:true}).click();
 			await page.getByText(item,{exact:true}).click();
 		}
-		await require('./matrix.cjs')(page);
-		const chooser = page.waitForEvent('filechooser');
-		chooser.catch(()=>{});
-		await menu('File','Import Image');
-		await (await chooser).setFiles(await fixture(page));
-		await page.waitForFunction(()=>AppConfig.layer.type=='image' && !AppConfig.background_tasks);
 		const point = (x,y)=>page.evaluate(([x,y])=>{
 			const el=document.getElementById('canvas_minipaint');
 			const box=el.getBoundingClientRect(), start=Layers.get_world_coords(0,0);
@@ -54,6 +61,17 @@ const dir = path.resolve(process.argv[2] || 'build/paintx');
 			await page.mouse.move(...to,{steps:8});
 			await page.mouse.up();
 		};
+		if (process.env.CONTROLS) {
+			await require('./controls.cjs')({page, menu, point, drag});
+			expect(errors).toEqual([]);
+			return;
+		}
+		if (!process.env.TOOLBAR) await require('./matrix.cjs')(page);
+		const chooser = page.waitForEvent('filechooser');
+		chooser.catch(()=>{});
+		await menu('File','Import Image');
+		await (await chooser).setFiles(await fixture(page));
+		await page.waitForFunction(()=>AppConfig.layer.type=='image' && !AppConfig.background_tasks);
 		await page.locator('#tools_container #select').click();
 		await drag(await point(100,100),await point(138,124));
 		await page.waitForFunction(()=>AppConfig.layer.x>0);

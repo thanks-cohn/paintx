@@ -34,3 +34,9 @@ jobs:
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
+      - name: Check document transforms and selection
+        run: CONTROLS=1 node tests/paintx/extension.cjs build/extracted
+      - name: Install Linux desktop test tools
+        run: sudo apt-get install -y python3-pyatspi at-spi2-core xdotool dbus-x11 xvfb xauth
+      - name: Launch from Chrome toolbar and edit offline
+        run: dbus-run-session -- xvfb-run -a env GTK_MODULES=atk-bridge ACCESSIBILITY_ENABLED=1 TOOLBAR=1 node tests/paintx/extension.cjs build/extracted
