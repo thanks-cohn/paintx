@@ -128,9 +128,18 @@ class Base_document_file_class {
 		if (this.file != null) {
 			title = (this.has_unsaved_changes() ? '* ' : '') + this.file.name + ' - miniPaint';
 		}
+		if (config.PAINTX) title = title.replace('miniPaint', 'PaintX');
 		if (document.title != title) {
 			document.title = title;
 		}
+	}
+
+	confirm_replacement() {
+		if (!config.PAINTX || !this.has_unsaved_changes()
+			|| config.layers.length == 1 && app.Layers.is_layer_empty(config.layer.id)) return true;
+		const answer = window.prompt('Unsaved edits. Type SAVE to save a project first or DISCARD to continue. Cancel keeps this document.', '');
+		if (answer?.toUpperCase() == 'SAVE') this.save();
+		return answer?.toUpperCase() == 'DISCARD';
 	}
 
 	/**
@@ -138,6 +147,22 @@ class Base_document_file_class {
 	 * wants to get the image (app.Embed.on_save), it is sent there.
 	 */
 	async save() {
+		if (config.PAINTX) {
+			if (this.saving) return;
+			this.saving = true;
+			try {
+				const file = this.create_file('PaintX.json');
+				const { blob } = await this.encode(file);
+				filesaver.saveAs(blob, file.name);
+				alertify.message('Project download requested. Check your downloads before closing.');
+			} catch (error) {
+				this.show_error(error);
+			} finally {
+				// A download request cannot confirm a durable save. Keep the dirty warning.
+				this.saving = false;
+			}
+			return;
+		}
 		if (this.saving || document.querySelector('#popups .popup') != null) {
 			return;
 		}

@@ -3,9 +3,24 @@
   "name": "PaintX",
   "description": "Edit local images in independent tabs. Based on miniPaint.",
   "version": "0.1.0",
-  "action": {"default_title":"Open PaintX"},
-  "icons": {"32":"images/favicon.png"},
-  "background": {"service_worker":"launch.js"},
+  "action": {
+    "default_title": "Open PaintX",
+    "default_icon": {
+      "16": "paintx-16.png",
+      "32": "paintx-32.png",
+      "48": "paintx-48.png",
+      "128": "paintx-128.png"
+    }
+  },
+  "icons": {
+    "16": "paintx-16.png",
+    "32": "paintx-32.png",
+    "48": "paintx-48.png",
+    "128": "paintx-128.png"
+  },
+  "background": {
+    "service_worker": "launch.js"
+  },
   "content_security_policy": {
     "extension_pages": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'"
   }

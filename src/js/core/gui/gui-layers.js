@@ -519,6 +519,17 @@ class GUI_layers_class {
 
 		//register
 		container.innerHTML = html;
+		if (config.PAINTX) {
+			const selected = this.Base_layers.get_selected_top_layers();
+			for (const [id, step] of [['layer_up', -1], ['layer_down', 1]]) {
+				document.getElementById(id).disabled = selected.some(layer => this.Base_layers.is_locked(layer))
+					|| !selected.some(layer => {
+						const siblings = this.Base_layers.get_siblings(layer);
+						const next = siblings[siblings.indexOf(layer) + step];
+						return next && !selected.includes(next);
+					});
+			}
+		}
 		this.rendered_state = this.get_list_state();
 		this.render_thumbnails(container);
 		this.render_mask_thumbnails(container);

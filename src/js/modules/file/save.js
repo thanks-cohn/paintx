@@ -47,7 +47,7 @@ class File_save_class {
 		};
 
 		//formats with layers
-		this.LAYERED_TYPES = ['JSON', 'PSD'];
+		this.LAYERED_TYPES = config.PAINTX ? ['JSON'] : ['JSON', 'PSD'];
 		if (config.PAINTX) {
 			for (const key of Object.keys(this.SAVE_TYPES)) {
 				if (!['PNG', 'JPG', 'WEBP'].includes(key)) delete this.SAVE_TYPES[key];
@@ -147,6 +147,7 @@ class File_save_class {
 		}
 		file_name = this.Helper.escapeHtml(file_name);
 
+		if (config.PAINTX) file_name += '-export';
 		var save_types = [];
 		for(var i in file_types) {
 			save_types.push(i + " - " + file_types[i]);
@@ -158,7 +159,7 @@ class File_save_class {
 			'Separated',
 			'Separated (original types)',
 		];
-		if (config.PAINTX) save_layers_types.splice(1);
+		if (config.PAINTX) save_layers_types.splice(2);
 		var resolution = this.Tools_settings.get_setting('resolution');
 
 		var settings = {
@@ -968,8 +969,9 @@ class File_save_class {
 		var parts = type.split(" ");
 		type = parts[0];
 
-		//detect type from file name
-		for(var i in this.SAVE_TYPES) {
+		// In PaintX the selected encoder always wins.
+		if (config.PAINTX) fname = fname.replace(/\.(png|jpe?g|webp)$/i, '');
+		else for(var i in this.SAVE_TYPES) {
 			if (autoname === true && i == 'PSD') {
 				//name is from layer, only this layer is saved
 				continue;

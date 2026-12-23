@@ -107,6 +107,8 @@ class Base_gui_class {
 			config.TRANSPARENCY = false;
 		}
 		
+		if (config.PAINTX) config.TRANSPARENCY = true;
+
 		//transparency_type
 		var transparency_type = this.Helper.getCookie('transparency_type');
 		if (transparency_type === null) {
@@ -238,14 +240,14 @@ class Base_gui_class {
 		//confirmation on exit, setting is read on exit: it can be changed in Tools > Settings
 		window.addEventListener('beforeunload', function (e) {
 			var exit_confirm = _this.Tools_settings.get_setting('exit_confirm');
-			if(exit_confirm &&app.DocumentFile.has_unsaved_changes() && (config.layers.length > 1 || _this.Base_layers.is_layer_empty(config.layer.id) == false)){
+			if((config.PAINTX || exit_confirm) && app.DocumentFile.has_unsaved_changes() && (config.layers.length > 1 || _this.Base_layers.is_layer_empty(config.layer.id) == false)){
 				e.preventDefault();
 				e.returnValue = '';
 			}
 			return undefined;
 		});
 
-		document.getElementById('canvas_minipaint').addEventListener('contextmenu', function (e) {
+		if (!config.PAINTX) document.getElementById('canvas_minipaint').addEventListener('contextmenu', function (e) {
 			e.preventDefault();
 		}, false);
 	}
@@ -256,6 +258,7 @@ class Base_gui_class {
 	 * @returns {Promise|null} null if there is nothing to apply
 	 */
 	finish_tool_changes() {
+		if (config.PAINTX) this.GUI_tools.tools_modules.select.object.cancel_gesture();
 		var tool = this.GUI_tools.tools_modules[config.TOOL.name];
 		var commit = this.GUI_object.commit();
 		var pending = tool && tool.object.finish_changes ? tool.object.finish_changes() : null;

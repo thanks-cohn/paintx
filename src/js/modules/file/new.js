@@ -23,6 +23,7 @@ class File_new_class {
 	}
 
 	new () {
+		if (!app.DocumentFile.confirm_replacement()) return;
 		var _this = this;
 		var width = config.WIDTH;
 		var height = config.HEIGHT;

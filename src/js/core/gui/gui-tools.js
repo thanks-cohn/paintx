@@ -30,7 +30,7 @@ class GUI_tools_class {
 		this.Base_gui = new Base_gui_class();
 
 		//active tool
-		this.active_tool = 'brush';
+		this.active_tool = config.PAINTX ? 'select' : 'brush';
 		this.tools_modules = {};
 	}
 
@@ -83,7 +83,7 @@ class GUI_tools_class {
 			//bringing this back by default gives bad UX
 			saved_tool = null
 		}
-		if (saved_tool != null) {
+		if (saved_tool != null && !config.PAINTX) {
 			this.active_tool = saved_tool;
 		}
 		this.load_saved_attributes();

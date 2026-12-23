@@ -1,0 +1,36 @@
+body.theme-dark {
+	--background-color-active: #176559;
+	--text-color-active: #fff;
+	--menu-background-color: #192329;
+	--section-background-color: #222c33;
+	--area-background-color: #2d3842;
+}
+body :focus-visible { outline: 2px solid #60e0ca; outline-offset: -2px; }
+body .logo { color: #8cedd5; padding-left: 8px; width: 78px; letter-spacing: .4px; font-size: 16px; }
+body .logo:after, body #undo_button, body #layer_group_add, body #layer_mask_add { display: none; }
+.px-actions { position: fixed; z-index: 101; top: 2px; right: 8px; display: flex; gap: 4px; }
+.px-actions button, .px-commands button, #tools_container > button {
+	color: #f2f7f8; background: #34414a; border: 0; border-radius: 4px;
+	font: 500 12px system-ui; padding: 4px 10px; cursor: pointer;
+}
+.px-actions button:last-child { background: #77e3c6; color: #122922; font-weight: 650; }
+.px-commands { position: fixed; margin: 0; inset: auto; background: #232c34; border: 1px solid #526470; border-radius: 8px; padding: 5px; }
+.px-commands button { width: 100%; text-align: left; display: block; margin: 2px 0; padding: 8px 12px; }
+.px-commands button:disabled { opacity: .45; cursor: default; }
+#tools_container > button { writing-mode: horizontal-tb; margin: 5px 0 0 5px; width: 52px; padding: 6px 0; }
+#tools_container > .item { width: 52px; height: 31px; border-radius: 4px; }
+#tools_container > button:hover, .px-commands button:enabled:hover, .px-actions button:hover { background: #216156; color: white; }
+@media (max-height: 620px) {
+	#tools_container > .item { height: 24px; }
+}
+@media (max-width: 700px) {
+	.px-actions { right: 54px; top: 12px; }
+	.px-actions button { padding-inline: 6px; }
+	#main_menu .menu_bar > li > a { padding-inline: 6px; }
+}
+@media (max-height: 500px) {
+	#tools_container { writing-mode: horizontal-tb; flex-wrap: nowrap; flex-direction: column; overflow-y: auto; }
+	#tools_container > button { flex-shrink: 0; }
+}
+#tools_container .item.active { background-color: #176559; }
+#main_menu .menu_bar { background-color: #192329; }

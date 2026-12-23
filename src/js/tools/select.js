@@ -114,6 +114,14 @@ class Select_tool_class extends Base_tools_class {
 			_this.dragEnd(e);
 		});
 
+		if (config.PAINTX) {
+			window.addEventListener('blur', () => this.cancel_gesture());
+			document.addEventListener('pointercancel', () => this.cancel_gesture());
+			document.addEventListener('lostpointercapture', event => {
+				if (event.buttons) this.cancel_gesture();
+			});
+		}
+
 		//keyboard actions
 		document.addEventListener('keydown', (event) => {
 			if (!this.is_keyboard_used())
@@ -123,7 +131,9 @@ class Select_tool_class extends Base_tools_class {
 			}
 			if (this.Helper.is_input(event.target))
 				return;
+			if (config.PAINTX && (event.isComposing || event.target.closest?.('.px-commands, .main_menu, [contenteditable]'))) return;
 			var k = event.key;
+			if (config.PAINTX && k == 'Escape' && this.cancel_gesture()) return;
 
 			if (k == "Escape" && config.TOOL.name != this.name) {
 				//shape tool: next shape will be new
@@ -153,6 +163,10 @@ class Select_tool_class extends Base_tools_class {
 				this.move(-1, 0, event);
 			}
 			if (k == "Delete" && !event.altKey) {
+				if (config.PAINTX && app.Selection.has_selection()) {
+					app.GUI.modules['edit/selection'].delete();
+					return;
+				}
 				//all selected layers
 				this.Layer_delete.delete();
 			}
@@ -164,6 +178,7 @@ class Select_tool_class extends Base_tools_class {
 				return;
 			if (this.Helper.is_input(event.target))
 				return;
+			if (config.PAINTX && (event.isComposing || event.target.closest?.('.px-commands, .main_menu, [contenteditable]'))) return;
 			var k = event.key;
 			if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) {
 				if (this.group_positions) {
@@ -185,7 +200,29 @@ class Select_tool_class extends Base_tools_class {
 		});
 	}
 
+	cancel_gesture() {
+		if (!this.gesture) return false;
+		const { layer, geometry, boundary } = this.gesture;
+		if (this.group_positions) {
+			this.move_group(0, 0);
+			this.group_positions = null;
+		}
+		else if (layer && (this.resizing || this.moving)) {
+			Object.assign(layer, geometry);
+			if (boundary) layer.params.boundary = boundary;
+		}
+		this.gesture = null;
+		this.moving = this.resizing = this.is_click = this.moving_locked = false;
+		this.marquee = null;
+		this.Base_selection.is_drag = false;
+		this.Base_selection.mouse_lock = this.Base_selection.current_angle = null;
+		this.Base_layers.invalidate_render_cache();
+		config.need_render = true;
+		return true;
+	}
+
 	on_leave() {
+		this.cancel_gesture();
 		this.marquee = null;
 	}
 
@@ -259,6 +296,8 @@ class Select_tool_class extends Base_tools_class {
 		}
 
 		this.resize_start = this.Base_selection.get_geometry(config.layer);
+		const gesture = config.PAINTX ? {layer: config.layer, geometry: this.resize_start, boundary: config.layer.params?.boundary} : null;
+		this.gesture = gesture;
 		this.set_hover(null);
 
 		if (this.Base_selection.mouse_lock != null && this.is_multi_move()) {
@@ -291,6 +330,12 @@ class Select_tool_class extends Base_tools_class {
 			this.moving = true;
 			this.is_click = !e.shiftKey && this.getParams().auto_select != false;
 			await this.select_clicked(e);
+			if (gesture) {
+				if (gesture != this.gesture) return;
+				gesture.layer = config.layer;
+				gesture.geometry = this.Base_selection.get_geometry(config.layer);
+				gesture.boundary = config.layer.params?.boundary;
+			}
 			this.Base_selection.find_settings().keep_ratio = config.layer.type === 'image';
 			this.saved = false;
 			if (config.layer.x === null && this.Base_layers.is_adjustment(config.layer)) {
@@ -316,6 +361,10 @@ class Select_tool_class extends Base_tools_class {
 	}
 
 	mousemove(e) {
+		if (this.gesture && this.gesture.layer !== config.layer) {
+			this.cancel_gesture();
+			return;
+		}
 		var mouse = this.get_mouse_info(e);
 		if (mouse.is_drag == false || mouse.click_valid == false || config.mouse_lock === true) {
 			return;
@@ -368,6 +417,11 @@ class Select_tool_class extends Base_tools_class {
 	}
 
 	mouseup(e) {
+		if (this.gesture && (this.gesture.layer !== config.layer || !config.mouse.click_valid || config.mouse_lock === true)) {
+			this.cancel_gesture();
+			return;
+		}
+		this.gesture = null;
 		var mouse = this.get_mouse_info(e);
 		if (mouse.click_valid == false || config.mouse_lock === true) {
 			return;
@@ -1162,6 +1216,15 @@ class Select_tool_class extends Base_tools_class {
 		var params = this.getParams();
 		if (params.auto_select == false)
 			return;
+
+		if (config.PAINTX) {
+			const mouse = this.get_mouse_info(e);
+			const hit = this.find_layer_at(mouse.x, mouse.y);
+			if (hit && hit != config.layer && !this.Base_layers.get_group_layers(config.layer).includes(hit)) {
+				await app.State.do_action(new app.Actions.Select_layer_action(hit.id));
+			}
+			return;
+		}
 
 		var layers_sorted = this.Base_layers.get_sorted_layers();
 

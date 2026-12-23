@@ -5,6 +5,7 @@ module.exports = [
 	{
 		ignores: [
 			'dist/',
+			'build/',
 			'examples/',
 			'playwright-report/',
 			'**/.build/',
@@ -19,6 +20,17 @@ module.exports = [
 		],
 	},
 	js.configs.recommended,
+	{
+		files: ['extension/*.js'],
+		languageOptions: { globals: { ...globals.browser, chrome: 'readonly' } },
+	},
+	{
+		files: ['tests/paintx/*.cjs', 'tools/*.cjs'],
+		languageOptions: { globals: {
+			...globals.node, ...globals.browser, AppConfig: 'readonly', Layers: 'readonly',
+			State: 'readonly', chrome: 'readonly', FileSave: 'readonly', DocumentFile: 'readonly',
+		} },
+	},
 	{
 		//only rules that find bugs: these report style, or code that is written this way on purpose
 		rules: {

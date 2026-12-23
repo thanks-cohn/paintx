@@ -1,3 +1,4 @@
+import config from '../config.js';
 import app from '../app.js';
 import { Base_action } from './base.js';
 
@@ -29,7 +30,8 @@ export class Reorder_layer_action extends Base_action {
 		const old_positions = [layer, target].filter(Boolean)
 			.map((item) => ({ layer: item, parent_id: item.parent_id, order: item.order }));
 
-		if (target && app.Layers.is_group(target) && !target.params.collapsed) {
+		if (config.PAINTX && !target) throw new Error('Already at edge of stack');
+		if (!config.PAINTX && target && app.Layers.is_group(target) && !target.params.collapsed) {
 			Object.assign(layer, app.Layers.get_position_inside(target, !up));
 		}
 		else if (target) {

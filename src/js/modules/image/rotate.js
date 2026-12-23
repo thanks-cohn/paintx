@@ -31,6 +31,42 @@ class Image_rotate_class {
 		this.Dialog = new Dialog_class();
 	}
 
+	clockwise() { return this.document_turn(90); }
+	counterclockwise() { return this.document_turn(270); }
+	half_turn() { return this.document_turn(180); }
+
+	// Document space stays independent of the viewport and the source pixel grids.
+	async document_turn(angle) {
+		const w = config.WIDTH;
+		const h = config.HEIGHT;
+		const width = angle == 180 ? w : h;
+		const height = angle == 180 ? h : w;
+		const matrix = new DOMMatrix().translate(width / 2, height / 2)
+			.rotate(angle).translate(-w / 2, -h / 2);
+		const actions = [];
+		for (const layer of config.layers) {
+			if (layer.type == null || app.Layers.is_group(layer) && !layer.mask) continue;
+			if (app.Layers.is_locked(layer) || layer.mask && layer.type != 'image'
+				|| ![layer.x, layer.y, layer.width, layer.height, layer.rotate].every(Number.isFinite)) {
+				alertify.error('Unlock all layers and remove unsupported masks or objects before rotating the document.');
+				return;
+			}
+			const point = matrix.transformPoint({ x: layer.x + layer.width / 2, y: layer.y + layer.height / 2 });
+			actions.push(new app.Actions.Update_layer_action(layer.id, {
+				x: Math.round(point.x * 2 - layer.width) / 2,
+				y: Math.round(point.y * 2 - layer.height) / 2,
+				rotate: normalize_angle(layer.rotate + angle),
+			}));
+		}
+		const mask = app.Selection.get_transform_action(matrix, width, height);
+		if (mask) actions.push(mask);
+		actions.push(new app.Actions.Prepare_canvas_action('undo'),
+			new app.Actions.Update_config_action({WIDTH: width, HEIGHT: height}),
+			new app.Actions.Prepare_canvas_action('do'));
+		const result = await app.State.do_action(new app.Actions.Bundle_action('turn_document', 'Rotate Document', actions));
+		if (result.status == 'aborted') alertify.error('Could not rotate document.');
+	}
+
 	rotate() {
 		var _this = this;
 		var layers = this.get_target_layers();
@@ -50,7 +86,7 @@ class Image_rotate_class {
 		var main_layer = layers.includes(config.layer) ? config.layer : layers[0];
 
 		var settings = {
-			title: 'Rotate',
+			title: config.PAINTX ? 'Rotate Layer' : 'Rotate',
 			params: [
 				{name: "rotate", title: "Rotate:", value: normalize_angle(main_layer.rotate), range: [0, 360], step: 0.01},
 				{name: "right_angle", title: "Right angle:", values: angles},

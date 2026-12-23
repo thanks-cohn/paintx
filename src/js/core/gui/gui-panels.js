@@ -3,6 +3,7 @@
  * author: Vilius L.
  */
 
+import config from '../../config.js';
 import Helper_class from './../../libs/helpers.js';
 
 const STORAGE_KEY = 'panels';
@@ -120,6 +121,10 @@ class GUI_panels_class {
 		var panels = {};
 		for (var name of PANELS) {
 			panels[name] = { collapsed: false, hidden: false, floating: null };
+		}
+		if (config.PAINTX) {
+			panels.preview.collapsed = true;
+			return { width: DEFAULT_WIDTH, order: ["layers", "colors", "preview", "history"], panels };
 		}
 		return { width: DEFAULT_WIDTH, order: [...PANELS], panels };
 	}

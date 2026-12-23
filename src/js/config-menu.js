@@ -1168,11 +1168,49 @@ const menuDefinition = [
 const localMenu = [
 	{ name: 'File', children: [
 		{ name: 'Import Image', target: 'file/open.open_file' },
+		{ name: 'New', target: 'file/new.new' },
+		{ name: 'Open Project', target: 'file/open.project' },
+		{ name: 'Save Project', target: 'file/save.save_file' },
 		{ name: 'Export', target: 'file/save.export' },
 	] },
 	{ name: 'Edit', children: [
 		{ name: 'Undo', target: 'edit/undo.undo' },
 		{ name: 'Redo', target: 'edit/redo.redo' },
+		{ name: 'Select All', target: 'edit/selection.select_all' },
+		{ name: 'Copy', target: 'edit/copy.copy_to_clipboard' },
+		{ name: 'Cut', target: 'edit/copy.cut' },
+		{ name: 'Delete', target: 'edit/selection.delete' },
+		{ name: 'Deselect', target: 'edit/selection.deselect' },
+	] },
+	{ name: 'Image', children: [
+		{ name: 'Rotate Document Right 90°', target: 'image/rotate.clockwise' },
+		{ name: 'Rotate Document Left 90°', target: 'image/rotate.counterclockwise' },
+		{ name: 'Rotate Document 180°', target: 'image/rotate.half_turn' },
+		{ name: 'Resize Image', target: 'image/resize.resize' },
+		{ name: 'Canvas Size', target: 'image/size.size' },
+		{ name: 'Brightness', target: 'effects/common/brightness.brightness' },
+		{ name: 'Contrast', target: 'effects/common/contrast.contrast' },
+	] },
+	{ name: 'Layer', children: [
+		{ name: 'New Layer', target: 'layer/new.new' },
+		{ name: 'Rename Layer', target: 'layer/rename.rename' },
+		{ name: 'Duplicate Layer', target: 'layer/duplicate.duplicate' },
+		{ name: 'Resize Layer', target: 'image/resize.layer' },
+		{ name: 'Rotate Layer', target: 'image/rotate.rotate' },
+		{ name: 'Flip Layer Horizontally', target: 'image/flip.horizontal' },
+		{ name: 'Flip Layer Vertically', target: 'image/flip.vertical' },
+		{ name: 'Send to Top', target: 'layer/move.top' },
+		{ name: 'Move Up', target: 'layer/move.up' },
+		{ name: 'Move Down', target: 'layer/move.down' },
+		{ name: 'Send to Bottom', target: 'layer/move.bottom' },
+		{ name: 'Delete Layer', target: 'layer/delete.delete' },
+	] },
+	{ name: 'View', children: [
+		{ name: 'Zoom In', target: 'view/zoom.in' },
+		{ name: 'Zoom Out', target: 'view/zoom.out' },
+		{ name: 'Actual Size', target: 'view/zoom.original' },
+		{ name: 'Fit Image', target: 'view/zoom.auto' },
 	] },
 ];
-export default globalThis.PAINTX === true ? localMenu : menuDefinition;
+if (globalThis.PAINTX === true) menuDefinition.splice(0, menuDefinition.length, ...localMenu);
+export default menuDefinition;

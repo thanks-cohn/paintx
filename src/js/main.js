@@ -12,6 +12,7 @@ import './../css/menu.css';
 import './../css/print.css';
 import './../../node_modules/alertifyjs/build/css/alertify.min.css';
 //js
+import { setup_paintx } from './paintx.js';
 import app from './app.js';
 import config from './config.js';
 import './core/components/index.js';
@@ -75,5 +76,6 @@ window.addEventListener('load', async function (e) {
 	// Render all
 	GUI.init();
 	Layers.init();
-	app.Embed.set_ready();
+	if (config.PAINTX) setup_paintx();
+	else app.Embed.set_ready();
 }, false);

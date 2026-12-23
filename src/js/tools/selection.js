@@ -65,6 +65,7 @@ class Selection_class extends Base_tools_class {
 		document.addEventListener('touchend', (event) => this.dragEnd(event));
 
 		document.addEventListener('keydown', (e) => {
+			if (config.PAINTX && (e.isComposing || e.target.closest?.('.px-commands, .main_menu, [contenteditable]') || document.querySelector('#popups .popup'))) return;
 			if (this.Helper.is_input(e.target))
 				return;
 
@@ -77,7 +78,8 @@ class Selection_class extends Base_tools_class {
 				this.clear_selection();
 			}
 			if (e.key == 'Delete' && !e.altKey && config.TOOL.name == this.name) {
-				this.delete_selection();
+				if (config.PAINTX && !this.Selection.has_selection()) app.GUI.modules['layer/delete'].delete();
+				else this.delete_selection();
 			}
 		}, false);
 	}

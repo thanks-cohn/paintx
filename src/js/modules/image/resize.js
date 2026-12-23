@@ -53,7 +53,11 @@ class Image_resize_class {
 		return this.pica;
 	}
 
-	resize() {
+	layer() {
+		this.resize('Active');
+	}
+
+	resize(target) {
 		var _this = this;
 		var units = this.Tools_settings.get_setting('default_units');
 		var resolution = this.Tools_settings.get_setting('resolution');
@@ -63,7 +67,7 @@ class Image_resize_class {
 		var height = this.Helper.get_user_unit(config.HEIGHT, units, resolution);
 
 		var settings = {
-			title: 'Resize',
+			title: config.PAINTX ? (target == 'Active' ? 'Resize Layer' : 'Resize Image') : 'Resize',
 			params: [
 				{name: "width", title: "Width:", value: '', placeholder: width, comment: units},
 				{name: "height", title: "Height:", value: '', placeholder: height, comment: units},
@@ -75,7 +79,7 @@ class Image_resize_class {
 				{name: "mode", title: "Mode:", values: ["Lanczos", "Basic"]},
 
 				{name: "sharpen", title: "Sharpen:", value: false},
-				{name: "layers", title: "Layers:", values: ["All", "Active"], value: "All"},
+				{name: "layers", title: "Layers:", values: ["All", "Active"], value: target == "Active" ? "Active" : "All"},
 			],
 			on_load: function (params) {
 				for (var name of ['width', 'height', 'width_percent', 'height_percent']) {

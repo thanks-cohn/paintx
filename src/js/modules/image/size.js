@@ -21,6 +21,10 @@ export function check_canvas_size(width, height) {
 		alertify.error('Wrong dimensions');
 		return false;
 	}
+	if (config.PAINTX && width * height > 64000000) {
+		alertify.error('Maximum document area is 64 megapixels.');
+		return false;
+	}
 	if (width > MAX_CANVAS_SIZE || height > MAX_CANVAS_SIZE) {
 		alertify.error('Maximum width and height is 16384 pixels.');
 		return false;

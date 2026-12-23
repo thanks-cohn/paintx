@@ -263,6 +263,41 @@ class File_open_class {
 			this.file_open_url_handler({ url: url });
 	}
 
+	project() {
+		const picker = document.createElement('input');
+		picker.type = 'file';
+		picker.accept = '.json';
+		picker.onchange = async () => {
+			const file = picker.files[0];
+			if (!file) return;
+			try {
+				if (file.size > 128 * 1024 * 1024) throw Error();
+				const data = JSON.parse(await file.text());
+				const {width, height} = data.info;
+				if (![width, height].every(n => Number.isInteger(n) && n > 0 && n <= 16384)
+					|| width * height > 64000000 || !data.layers.length || data.layers.length > 500) throw Error();
+				for (const item of data.data) {
+					for (const pixels of [item.data, item.mask]) {
+						if (pixels && !/^data:image\/png;base64,[a-z0-9+/]+=*$/i.test(pixels)) throw Error();
+					}
+				}
+				for (const layer of data.layers) {
+					if (layer.type != null && !['image','text','brush','group'].includes(layer.type)
+						&& !app.GUI.GUI_tools.tools_modules.shape.object.get_shapes().some(shape => (shape.name || shape) == layer.type)) throw Error();
+					if (layer.link && typeof layer.link == 'string' || layer.mask || layer.type == 'media'
+						|| layer.render_function && (layer.render_function[1] != 'render'
+							|| layer.render_function[0] != layer.type)) throw Error();
+				}
+				data.user_fonts = {};
+				if (!app.DocumentFile.confirm_replacement()) return;
+				await this.load_json(data, app.DocumentFile.create_file(file.name));
+			} catch {
+				alertify.error('Unsupported or damaged PaintX project.');
+			}
+		};
+		picker.click();
+	}
+
 	async open_file() {
 		alertify.success('You can also drag and drop items into browser.');
 
@@ -494,6 +529,10 @@ class File_open_class {
 	async open_files(items, options = {}) {
 		if (config.PAINTX) {
 			for (const {file} of items) {
+				if (file.size > 128 * 1024 * 1024) {
+					alertify.error('Maximum input size is 128 MiB.');
+					return;
+				}
 				const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
 				const tag = String.fromCharCode(...header);
 				if ((JSON_EXTENSION.test(file.name) || this.is_psd(file)) || !(tag.startsWith('\x89PNG\r\n\x1a\n') || tag.startsWith('\xff\xd8\xff')
@@ -606,6 +645,10 @@ class File_open_class {
 			image.onerror = () => resolve(null);
 			image.src = url;
 		});
+		if (config.PAINTX && image && (image.width > 16384 || image.height > 16384 || image.width * image.height > 64000000)) {
+			alertify.error('Image exceeds the maximum size of 64 MP or 16384 pixels per side.');
+			return;
+		}
 		if (image == null) {
 			alertify.error('Sorry, image could not be loaded.');
 			return;

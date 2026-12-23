@@ -2923,6 +2923,12 @@ class Text_class extends Base_tools_class {
 
 
 	doubleClick(event) {
+		if (config.PAINTX && config.TOOL.name == "select" && event.target.id == "canvas_minipaint"
+			&& config.layer.type == "text" && !app.Layers.is_locked(config.layer)) {
+			const point = this.get_mouse_info(event);
+			if (app.GUI.GUI_tools.tools_modules.select.object.find_layer_at(point.x, point.y) == config.layer) this.edit_layer();
+			return;
+		}
 		if (document.activeElement === this.textarea && this.layer.type === 'text') {
 			const editor = this.get_editor(this.layer);
 			if (editor.selection.is_empty()) {

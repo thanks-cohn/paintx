@@ -7,14 +7,15 @@ process.chdir(root);
 const out = path.join(root, 'build/paintx');
 fs.rmSync(out, {recursive:true, force:true});
 fs.cpSync('extension', out, {recursive:true});
-for (const file of ['images/icons','images/logo.svg','images/favicon.png','MIT-LICENSE.txt']) {
+for (const file of ['images/icons','images/logo.svg','MIT-LICENSE.txt']) {
 	fs.cpSync(file, path.join(out,file), {recursive:true});
 }
 const body = fs.readFileSync('index.html','utf8').split('<div class="wrapper">')[1];
 if (!body) throw Error('Missing editor');
 fs.writeFileSync(path.join(out,'index.html'), `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>PaintX</title>
-<link rel="icon" href="images/favicon.png">
+<link rel="icon" href="paintx-32.png">
+<link rel="stylesheet" href="paintx.css">
 <script src="start.js"></script><script src="dist/bundle.js"></script>
 </head><body class="theme-dark"><div class="wrapper">${body}`);
 const notices = [];
@@ -29,6 +30,7 @@ config.output.path = path.join(out,'dist');
 config.resolve.alias[path.resolve('src/js/libs/ai/ai.js')] = false;
 config.resolve.alias[path.resolve('src/js/libs/avif/avif-worker.js')] = false;
 config.mode = 'production';
+if (process.env.PAINTX_FAST) config.optimization = {minimize:false};
 config.devtool = false;
 delete config.devServer;
 // Do not emit the optional AI runtime, unsupported encoders or PSD import chunks.

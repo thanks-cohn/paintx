@@ -27,6 +27,7 @@ class Layer_move_class {
 	 */
 	move_step(up) {
 		var layers = this.Base_layers.get_selected_top_layers();
+		if (config.PAINTX && this.Base_layers.warn_if_locked(layers)) return;
 		if (layers.length <= 1) {
 			return app.State.do_action(
 				new app.Actions.Reorder_layer_action(config.layer.id, up ? 1 : -1)
@@ -40,7 +41,7 @@ class Layer_move_class {
 		for (var layer of layers) {
 			var siblings = this.Base_layers.get_siblings(layer);
 			var next = siblings[siblings.indexOf(layer) + (up ? -1 : 1)];
-			if ((next == null && this.Base_layers.get_parent(layer) == null) || stuck.includes(next)) {
+			if ((next == null && (config.PAINTX || this.Base_layers.get_parent(layer) == null)) || stuck.includes(next)) {
 				stuck.push(layer);
 			}
 		}
@@ -76,6 +77,7 @@ class Layer_move_class {
 			selected = [config.layer];
 		}
 		var actions = [];
+		if (config.PAINTX && this.Base_layers.warn_if_locked(selected)) return;
 		var parents = [...new Set(selected.map((layer) => this.Base_layers.get_parent(layer)))];
 		for (var parent of parents) {
 			var siblings = this.Base_layers.get_children(parent);

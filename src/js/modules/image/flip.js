@@ -18,6 +18,10 @@ class Image_flip_class {
 	}
 
 	flip(mode) {
+		if (config.PAINTX && app.Layers.get_selected_top_layers().length > 1) {
+			alertify.error('Select one image layer to flip.');
+			return;
+		}
 		if (config.layer.type != 'image') {
 			alertify.error('This layer must contain an image. Please convert it to raster to apply this tool.');
 			return;
