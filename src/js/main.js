@@ -32,7 +32,11 @@ import * as Actions from './actions/index.js';
 app.Embed = new Base_embed_class();
 window.miniPaint = app.Embed;
 
-window.addEventListener('load', function (e) {
+window.addEventListener('load', async function (e) {
+	if (config.PAINTX && !await window.localFonts) {
+		document.body.textContent = 'PaintX could not load local fonts. Check the extracted fonts folder.';
+		return;
+	}
 	// Initiate app
 	var Layers = new Base_layers_class();
 	var Base_tools = new Base_tools_class(true);

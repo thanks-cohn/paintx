@@ -87,7 +87,7 @@ class File_open_class {
 
 		this.events();
 
-		this.maybe_file_open_url_handler();
+		if (!config.PAINTX) this.maybe_file_open_url_handler();
 	}
 
 	events() {
@@ -236,6 +236,7 @@ class File_open_class {
 	 * @returns {Promise<boolean>} false if there is no image
 	 */
 	async open_pasted_text(html, text, on_found = () => {}) {
+		if (config.PAINTX) return false;
 		var svg = get_text_svg(text);
 		var url = svg ? null : get_html_image(html) || get_text_image(text);
 		if (svg == null && url == null) {
@@ -255,6 +256,7 @@ class File_open_class {
 	 * @param {string} url normal or data URL
 	 */
 	open_image_address(url) {
+		if (config.PAINTX) return false;
 		if (/^data:/i.test(url))
 			this.file_open_data_url_handler(url);
 		else
@@ -264,7 +266,7 @@ class File_open_class {
 	async open_file() {
 		alertify.success('You can also drag and drop items into browser.');
 
-		if (can_pick_files()) {
+		if (!config.PAINTX && can_pick_files()) {
 			//files opened this way can be saved back
 			var handles = await pick_open_files();
 			if (handles != null) {
@@ -289,6 +291,7 @@ class File_open_class {
 		a.setAttribute("id", "file_open");
 		a.type = 'file';
 		a.multiple = 'multiple';
+		if (config.PAINTX) a.accept = 'image/png,image/jpeg,image/webp';
 		document.getElementById("tmp").appendChild(a);
 		a.addEventListener('change', (e) => {
 			this.open_handler(e);
@@ -472,6 +475,7 @@ class File_open_class {
 	 * @param {File[]} files
 	 */
 	async open_directory_files(files) {
+		if (config.PAINTX) return false;
 		files = files.filter((file) => this.is_image(file));
 		if (files.length == 0) {
 			alertify.error('No images found.');
@@ -488,6 +492,18 @@ class File_open_class {
 	 * @param {object} options is_document = false: image is only a layer, "Save" does not write to its file
 	 */
 	async open_files(items, options = {}) {
+		if (config.PAINTX) {
+			for (const {file} of items) {
+				const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+				const tag = String.fromCharCode(...header);
+				if ((JSON_EXTENSION.test(file.name) || this.is_psd(file)) || !(tag.startsWith('\x89PNG\r\n\x1a\n') || tag.startsWith('\xff\xd8\xff')
+					|| (tag.startsWith('RIFF') && tag.slice(8) == 'WEBP'))) {
+					alertify.error('Choose a PNG, JPEG or WebP image.');
+					return;
+				}
+			}
+			items = items.map(({file}) => ({file}));
+		}
 		//sort, first one is the lowest layer
 		items = [...items].sort((a, b) => (a.file.name < b.file.name ? -1 : (a.file.name > b.file.name ? 1 : 0)));
 

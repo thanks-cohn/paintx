@@ -76,7 +76,7 @@ class GUI_menu_class {
 		return `
 			<li>
 				<a id="main_menu_0_${index}" role="menuitem" tabindex="-1" aria-haspopup="true" aria-expanded="false"
-					href="javascript:void(0)" data-level="0" data-index="${ index }"><span class="name trn">${ definition.name }</span></a>
+					href="#" data-level="0" data-index="${ index }"><span class="name trn">${ definition.name }</span></a>
 			</li>
 		`.trim();
 	}
@@ -94,7 +94,7 @@ class GUI_menu_class {
 			return `
 				<li>
 					<a id="main_menu_${ level }_${ index }" role="${ definition.checkable ? 'menuitemcheckbox' : 'menuitem' }" ${ definition.checkable ? `aria-checked="${ is_checked }"` : '' } tabindex="-1" aria-haspopup="${ (!!definition.children) + '' }"
-						href="${ definition.href ? definition.href : 'javascript:void(0)' }"
+						href="${ definition.href ? definition.href : '#' }"
 						target="${ definition.href ? '_blank' : '_self' }"
 						data-level="${ level }" data-index="${ index }">
 						<span class="name"><span class="trn">${ definition.name }</span>${ definition.ellipsis ? ' ...' : '' }</span>

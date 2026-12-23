@@ -1,0 +1,40 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const webpack = require('webpack');
+const config = require('../webpack.config.js');
+const root = path.resolve(__dirname, '..');
+process.chdir(root);
+const out = path.join(root, 'build/paintx');
+fs.rmSync(out, {recursive:true, force:true});
+fs.cpSync('extension', out, {recursive:true});
+for (const file of ['images/icons','images/logo.svg','images/favicon.png','MIT-LICENSE.txt']) {
+	fs.cpSync(file, path.join(out,file), {recursive:true});
+}
+const body = fs.readFileSync('index.html','utf8').split('<div class="wrapper">')[1];
+if (!body) throw Error('Missing editor');
+fs.writeFileSync(path.join(out,'index.html'), `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>PaintX</title>
+<link rel="icon" href="images/favicon.png">
+<script src="start.js"></script><script src="dist/bundle.js"></script>
+</head><body class="theme-dark"><div class="wrapper">${body}`);
+const notices = [];
+for (const [dir,pkg] of Object.entries(require('../package-lock.json').packages)) {
+	if (!dir || pkg.dev || !fs.existsSync(dir)) continue;
+	for (const file of fs.readdirSync(dir).filter(f=>/^(license|licence|notice|copying)(\.|$)/i.test(f))) {
+		if (fs.statSync(path.join(dir,file)).isFile()) notices.push(dir.split('node_modules/').pop()+' '+pkg.version+'\n'+fs.readFileSync(path.join(dir,file),'utf8'));
+	}
+}
+fs.writeFileSync(path.join(out,'NOTICES.txt'), notices.join('\n\n'));
+config.output.path = path.join(out,'dist');
+config.resolve.alias[path.resolve('src/js/libs/ai/ai.js')] = false;
+config.resolve.alias[path.resolve('src/js/libs/avif/avif-worker.js')] = false;
+config.mode = 'production';
+config.devtool = false;
+delete config.devServer;
+// Do not emit the optional AI runtime, unsupported encoders or PSD import chunks.
+config.plugins.push(new webpack.IgnorePlugin({resourceRegExp: /^(onnxruntime-web|@jsquash|.*\/psd\/psd-(open|save)\.js)/}));
+webpack(config, (error, stats) => {
+	if (error) throw error;
+	console.log(stats.toString({preset:'errors-warnings'}));
+	if (stats.hasErrors()) process.exitCode = 1;
+});

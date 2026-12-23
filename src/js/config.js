@@ -1,6 +1,6 @@
 //main config file
 
-var config = {};
+var config = { PAINTX: globalThis.PAINTX === true };
 
 config.TRANSPARENCY = false;
 config.TRANSPARENCY_TYPE = 'squares'; //squares, green, grey
@@ -14,9 +14,9 @@ config.COLOR = '#000000';
 config.ALPHA = 255;
 config.ZOOM = 1;
 config.SNAP = true;
-config.pixabay_key = '3ca2cd8af3fde33af218bea02-9021417';
+
 config.safe_search_can_be_disabled = true;
-config.google_webfonts_key = 'AIzaSyBES3AipG'+'YVYNLtS,Vk-hJ11bbhJ9sTpRbA'.replace(',', '');
+
 config.layers = [];
 config.layer = null;
 config.need_render = false;
@@ -782,6 +782,17 @@ config.TOOLS = [
 		},
 	},
 ];
+
+if (config.PAINTX) {
+	config.FONTS = ['LiberationSans', 'LiberationSerif', 'LiberationMono'];
+	const font = config.TOOLS.find(item => item.name == 'text').attributes.font;
+	font.value = config.FONTS[0];
+	font.values = () => config.FONTS;
+	for (const tool of config.TOOLS) {
+		if (!['select', 'text', 'brush', 'crop', 'erase', 'pick_color', 'shape', 'fill', 'selection'].includes(tool.name))
+			tool.visible = false;
+	}
+}
 
 //link to active tool
 config.TOOL = config.TOOLS.find((tool) => tool.name == 'brush');

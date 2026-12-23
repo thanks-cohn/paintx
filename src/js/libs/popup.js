@@ -501,6 +501,16 @@ class Dialog_class {
 		}
 		this.update_overlay_mode();
 
+		this.el.querySelectorAll('[data-change]').forEach(input => {
+			input.addEventListener('change', e => this.onChangeEvent(e));
+			if (input.dataset.preview) {
+				input.addEventListener('input', e => {
+					this.el.querySelector('#' + input.dataset.preview).textContent = Math.round(input.value * 100) / 100;
+					this.preview_handler(e);
+				});
+			}
+		});
+
 		//replace color inputs
 		this.el.querySelectorAll('input[type="color"]').forEach((colorInput) => {
 			const id = colorInput.getAttribute('id');
@@ -597,7 +607,7 @@ class Dialog_class {
 				if (parameter.values != undefined) {
 					if (parameter.values.length > 10 || parameter.type == 'select') {
 						//drop down
-						html += '<td colspan="2"><select onchange="POP.onChangeEvent();" id="pop_data_' + parameter.name
+						html += '<td colspan="2"><select data-change id="pop_data_' + parameter.name
 							+ '">';
 						//sections: [{title, values}], options under title. titles: value => text of option
 						var sections = parameter.sections || [{ title: null, values: parameter.values }];
@@ -644,7 +654,7 @@ class Dialog_class {
 								title = parts[0] + ' - <span class="trn">' + parts[1] + '</span>';
 							}
 
-							html += '<input type="radio" onchange="POP.onChangeEvent();" ' + ch + ' name="'
+							html += '<input type="radio" data-change ' + ch + ' name="'
 								+ parameter.name + '" id="pop_data_' + parameter.name + "_poptmp" + j + '" value="'
 								+ parameter.values[j] + '">';
 							html += '<label class="trn" for="pop_data_' + parameter.name + "_poptmp" + j + '">' + title
@@ -668,22 +678,20 @@ class Dialog_class {
 						html += '<td><input type="range" name="' + parameter.name + '" id="pop_data_' + parameter.name
 							+ '" value="' + parameter.value + '" min="' + parameter.range[0] + '" max="'
 							+ parameter.range[1] + '" step="' + step
-							+ '" oninput="document.getElementById(\'pv' + i + '\').innerHTML = '
-							+ 'Math.round(this.value*100) / 100;POP.preview_handler();" '
-							+'onchange="POP.onChangeEvent();" /></td>';
+							+ '" data-preview="pv' + i + '" data-change /></td>';
 						html += '<td class="range_value" id="pv' + i + '">' + parameter.value + '</td>';
 					}
 					else if (parameter.type == 'color') {
 						//color
 						html += '<td><input type="color" id="pop_data_' + parameter.name + '" value="' + parameter.value
-							+ '" onchange="POP.onChangeEvent();" /></td>';
+							+ '" data-change /></td>';
 					}
 					else if (typeof parameter.value == 'boolean') {
 						var checked = '';
 						if (parameter.value === true)
 							checked = 'checked';
 						html += '<td class="checkbox"><input type="checkbox" id="pop_data_' + parameter.name + '" '
-							+ checked + ' onclick="POP.onChangeEvent();" > <label class="trn" for="pop_data_'
+							+ checked + ' data-change > <label class="trn" for="pop_data_'
 							+ parameter.name + '">Toggle</label></td>';
 					}
 					else {
@@ -693,7 +701,7 @@ class Dialog_class {
 						if (parameter.type == 'textarea') {
 							//textarea
 							html += '<td><textarea rows="10" id="pop_data_' + parameter.name
-								+ '" onchange="POP.onChangeEvent();" placeholder="' + parameter.placeholder + '" ' + (parameter.prevent_submission ? 'data-prevent-submission=""' : '' ) + '>'
+								+ '" data-change placeholder="' + parameter.placeholder + '" ' + (parameter.prevent_submission ? 'data-prevent-submission=""' : '' ) + '>'
 								+ parameter.value + '</textarea></td>';
 						}
 						else {
@@ -710,7 +718,7 @@ class Dialog_class {
 							}
 
 							html += '<td colspan="2"><input type="' + input_type + '" id="pop_data_' + parameter.name
-								+ '" onchange="POP.onChangeEvent();" value="' + parameter.value + '" placeholder="'
+								+ '" data-change value="' + parameter.value + '" placeholder="'
 								+ parameter.placeholder + '" ' + (parameter.prevent_submission ? 'data-prevent-submission=""' : '' ) + ' />'+comment_html+'</td>';
 						}
 					}

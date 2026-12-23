@@ -22,7 +22,7 @@ import alertify from './../../../node_modules/alertifyjs/build/alertify.min.js';
 // Defaults aren't saved in text layer in order to reduce data size and increase meta comparison performance.
 export const metaDefaults = {
 	size: 40,
-	family: 'Arial',
+	family: config.PAINTX ? config.FONTS[0] : 'Arial',
 	kerning: 0,
 	leading: 0,
 	bold: false,
@@ -39,6 +39,9 @@ const fontMetricsMap = new Map();
 const layerEditors = new WeakMap();
 const fontLoadPromiseMap = new Map();
 const fontLoadMap = new Map();
+if (config.PAINTX) {
+	for (const family of config.FONTS) fontLoadMap.set(family, true);
+}
 fontLoadMap.set('Arial', true);
 fontLoadMap.set('Courier', true);
 fontLoadMap.set('Impact', true);
@@ -65,6 +68,10 @@ function get_css_font(family, size, style = {}) {
 }
 
 function load_font_family({ family, variants }, successCallback) {
+	if (config.PAINTX) {
+		if (successCallback && fontLoadMap.get(family)) successCallback();
+		return;
+	}
 	if (fontLoadMap.get(family) == null) {
 		fontLoadMap.set(family, false);
 		const loadPromise = new Promise((resolve, reject) => {

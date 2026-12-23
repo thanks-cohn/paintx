@@ -24,3 +24,5 @@ PROGRESS.md
 /playwright-report/
 /tests/bench/.build/
 /tests/bench/.results/
+
+/build/

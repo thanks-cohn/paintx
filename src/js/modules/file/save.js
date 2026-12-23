@@ -48,6 +48,11 @@ class File_save_class {
 
 		//formats with layers
 		this.LAYERED_TYPES = ['JSON', 'PSD'];
+		if (config.PAINTX) {
+			for (const key of Object.keys(this.SAVE_TYPES)) {
+				if (!['PNG', 'JPG', 'WEBP'].includes(key)) delete this.SAVE_TYPES[key];
+			}
+		}
 
 		this.default_extension = 'PNG';
 
@@ -153,6 +158,7 @@ class File_save_class {
 			'Separated',
 			'Separated (original types)',
 		];
+		if (config.PAINTX) save_layers_types.splice(1);
 		var resolution = this.Tools_settings.get_setting('resolution');
 
 		var settings = {

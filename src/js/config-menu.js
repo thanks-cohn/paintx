@@ -1164,4 +1164,15 @@ const menuDefinition = [
 ];
 
 
-export default menuDefinition;
+// A positive list also limits keyboard commands registered by Base_shortcuts.
+const localMenu = [
+	{ name: 'File', children: [
+		{ name: 'Import Image', target: 'file/open.open_file' },
+		{ name: 'Export', target: 'file/save.export' },
+	] },
+	{ name: 'Edit', children: [
+		{ name: 'Undo', target: 'edit/undo.undo' },
+		{ name: 'Redo', target: 'edit/redo.redo' },
+	] },
+];
+export default globalThis.PAINTX === true ? localMenu : menuDefinition;
