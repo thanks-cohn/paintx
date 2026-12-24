@@ -1,3 +1,13 @@
+# PaintX · local Chrome extension
+
+[Download the unpacked extension ZIP](PaintX-foundation-unpacked.zip) · [Install and test](docs/TESTING.md) · [Qualification and known issues](docs/QUALIFICATION.md) · [Feature and source map](docs/FOUNDATION.md)
+
+Extract the ZIP, open `chrome://extensions`, enable Developer mode and choose **Load unpacked**. Select the folder containing manifest.json. Open PaintX from the Extensions menu. Save Project downloads editable JSON. Export downloads a flattened image. Check your downloads before closing a tab.
+
+This branch is a review build. The upstream README follows for attribution and development context. It describes additional web features outside the extension scope.
+
+---
+
 # miniPaint - free online image editor
 
 miniPaint is a free, open source **online photo and image editor** that runs in your browser. Edit photos with layers, 
