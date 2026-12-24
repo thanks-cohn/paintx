@@ -48,7 +48,7 @@ const dir = path.resolve(process.argv[2] || 'build/paintx');
 		expect(await page.evaluate(()=>[...document.fonts].filter(f=>f.status=='loaded').length)).toBe(12);
 		async function menu(name,item) {
 			await page.getByRole('menuitem',{name,exact:true}).click();
-			await page.getByText(item,{exact:true}).click();
+			await page.locator('#main_menu').getByText(item,{exact:true}).click();
 		}
 		const point = (x,y)=>page.evaluate(([x,y])=>{
 			const el=document.getElementById('canvas_minipaint');
@@ -61,8 +61,13 @@ const dir = path.resolve(process.argv[2] || 'build/paintx');
 			await page.mouse.move(...to,{steps:8});
 			await page.mouse.up();
 		};
-		if (process.env.CONTROLS) {
-			await require('./controls.cjs')({page, menu, point, drag});
+		if (process.env.CLIPBOARD) {
+			await require('./clipboard.cjs')({page,point,drag});
+			expect(errors).toEqual([]);
+			return;
+		}
+		if (process.env.CONTROLS || process.env.LAYERS) {
+			await require(process.env.LAYERS ? './layers.cjs' : './controls.cjs')({page, menu, point, drag});
 			expect(errors).toEqual([]);
 			return;
 		}

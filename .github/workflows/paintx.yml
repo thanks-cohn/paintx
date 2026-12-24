@@ -40,3 +40,7 @@ jobs:
         run: sudo apt-get install -y python3-pyatspi at-spi2-core xdotool dbus-x11 xvfb xauth
       - name: Launch from Chrome toolbar and edit offline
         run: dbus-run-session -- xvfb-run -a env GTK_MODULES=atk-bridge ACCESSIBILITY_ENABLED=1 TOOLBAR=1 node tests/paintx/extension.cjs build/extracted
+      - name: Exercise layers, both resizes, effects and drawing tools
+        run: LAYERS=1 node tests/paintx/extension.cjs build/extracted
+      - name: Exercise ellipse, clipboard and local drop
+        run: CLIPBOARD=1 node tests/paintx/extension.cjs build/extracted

@@ -5,7 +5,7 @@ const {chromium} = require('playwright');
  try {
  for (const w of [1920,3840]) {
  const page=await browser.newPage({viewport:{width:1400,height:900}});
- await page.goto('http://localhost:8135/'+(process.env.PAINTX ? 'build/paintx/index.html' : ''));
+ await page.goto('http://localhost:'+(process.env.PERF_PORT || 8135)+'/'+(process.env.PAINTX ? 'build/paintx/index.html' : ''));
  await page.waitForFunction(()=>window.Layers && !AppConfig.need_render);
  console.log(JSON.stringify(await page.evaluate(async w=>{
  const h=w*9/16, c=Object.assign(document.createElement('canvas'),{width:w,height:h});
@@ -19,12 +19,24 @@ const {chromium} = require('playwright');
  params:{boundary:'box',kerning:'metrics',text_direction:'ltr',wrap_direction:'ttb',halign:'left',valign:'top',wrap:'word'},
  data:[[{text:'Hello',meta:{family:AppConfig.PAINTX?'LiberationSans':'Arial',size:30}}]]});
  const text=AppConfig.layer, samples={};
+ await Layers.Base_gui.GUI_tools.activate_tool('select');
  const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())));
  for(let i=-1;i<10;i++){
  const time=async(key,fn)=>{const t=performance.now();await fn();if(i>=0)(samples[key]??=[]).push(performance.now()-t)};
  await time('decode',async()=>{const img=new Image();img.src=src+'#'+i;await img.decode()});
  await time('switch',async()=>{await Layers.select(image.id);await Layers.select(text.id);await frame()});
- await time('rotation',async()=>{await Layers.Base_gui.modules['image/rotate'].do_rotate([text],()=>90);await frame()});
+ await time('fonts',async()=>{
+ const select=document.querySelector('#action_attributes #font');
+ if(!select) throw Error('No text font selector');
+ for(const name of (AppConfig.PAINTX?['LiberationSerif','LiberationMono','LiberationSans']:['Times New Roman','Monospace','Arial'])){
+  select.value=name;
+  select.dispatchEvent(new Event('change',{bubbles:true}));
+  await frame();
+  if((text.data[0][0].meta.family || 'Arial')!=name) throw Error('Wrong font: '+name);
+ }
+});
+await time('project',async()=>{if(!FileSave.export_as_json().length)throw Error('No project')});
+await time('rotation',async()=>{await Layers.Base_gui.modules['image/rotate'].do_rotate([text],()=>90);await frame()});
  await time('undo',async()=>{await State.undo_action();await frame()});
  for(const key of ['x','width'])await time(key,async()=>{image[key]+=i%2?1:-1;Layers.invalidate_render_cache();AppConfig.need_render=true;await frame()});
  await time('png',async()=>{Layers.convert_layers_to_canvas(ctx,null,false);await new Promise((r,j)=>c.toBlob(b=>b?r():j(Error('PNG'))))});

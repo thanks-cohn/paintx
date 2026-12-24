@@ -167,6 +167,7 @@ class File_open_class {
 		}
 		var text = data.getData('text/plain');
 		if (this.Helper.is_input(event.target)) {
+			if (config.PAINTX) return;
 			//image can be pasted also when number input of tool is focused, text belongs to input
 			if (event.target.tagName == 'TEXTAREA' || event.target.isContentEditable || text != '' || data.files.length == 0) {
 				return;
@@ -272,18 +273,45 @@ class File_open_class {
 			if (!file) return;
 			try {
 				if (file.size > 128 * 1024 * 1024) throw Error();
-				const data = JSON.parse(await file.text());
+				const data = JSON.parse(await file.text(), (key, value) => {
+					if (['__proto__', 'constructor', 'prototype'].includes(key)) throw Error();
+					return value;
+				});
+				if (!Array.isArray(data.layers) || !Array.isArray(data.data)) throw Error();
+				validate_ids(data);
+				validate_parents(data.layers);
+				const ids = new Set(data.layers.map(layer => layer.id));
+				if (ids.size != data.layers.length || !ids.has(Number(data.info.layer_active))) throw Error();
 				const {width, height} = data.info;
 				if (![width, height].every(n => Number.isInteger(n) && n > 0 && n <= 16384)
 					|| width * height > 64000000 || !data.layers.length || data.layers.length > 500) throw Error();
+				const images = new Set();
 				for (const item of data.data) {
+					if (item.data) images.add(Number(item.id));
 					for (const pixels of [item.data, item.mask]) {
-						if (pixels && !/^data:image\/png;base64,[a-z0-9+/]+=*$/i.test(pixels)) throw Error();
+						if (!pixels) continue;
+						if (typeof pixels != 'string' || !pixels.startsWith('data:image/png;base64,iVBORw0KGgo')) throw Error();
+						const bytes = Uint8Array.from(atob(pixels.slice(22, 54)), char => char.charCodeAt(0));
+						const header = new DataView(bytes.buffer);
+						const w = header.getUint32(16), h = header.getUint32(20);
+						if (!w || !h || w > 16384 || h > 16384 || w * h > 64000000) throw Error();
+						const image = new Image();
+						image.src = pixels;
+						await image.decode();
 					}
 				}
 				for (const layer of data.layers) {
+					if (layer.type == 'image' && !images.has(layer.id)) throw Error();
+					if (layer.filters?.some(filter => !['brightness', 'contrast'].includes(filter.name))) throw Error();
 					if (layer.type != null && !['image','text','brush','group'].includes(layer.type)
-						&& !app.GUI.GUI_tools.tools_modules.shape.object.get_shapes().some(shape => (shape.name || shape) == layer.type)) throw Error();
+						&& !app.GUI.GUI_tools.tools_modules.shape.object.is_shape(layer.type)) throw Error();
+					if (layer.type == 'text') {
+						for (const line of layer.data) {
+							for (const span of line) {
+								if (typeof span.text != 'string' || span.meta?.family && !config.FONTS.includes(span.meta.family)) throw Error();
+							}
+						}
+					}
 					if (layer.link && typeof layer.link == 'string' || layer.mask || layer.type == 'media'
 						|| layer.render_function && (layer.render_function[1] != 'render'
 							|| layer.render_function[0] != layer.type)) throw Error();

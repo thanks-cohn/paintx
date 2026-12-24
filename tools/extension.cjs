@@ -4,7 +4,7 @@ const webpack = require('webpack');
 const config = require('../webpack.config.js');
 const root = path.resolve(__dirname, '..');
 process.chdir(root);
-const out = path.join(root, 'build/paintx');
+const out = path.join(root, process.env.PAINTX_FAST ? 'build/fast' : 'build/paintx');
 fs.rmSync(out, {recursive:true, force:true});
 fs.cpSync('extension', out, {recursive:true});
 for (const file of ['images/icons','images/logo.svg','MIT-LICENSE.txt']) {
