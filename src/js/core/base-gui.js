@@ -1,3 +1,4 @@
+import {canUse, guardOperations} from '../unlimited/features.mjs';
 /*
  * miniPaint - https://github.com/viliusle/miniPaint
  * author: Vilius L.
@@ -77,6 +78,7 @@ class Base_gui_class {
 
 	init() {
 		this.load_modules();
+		if (config.PAINTX) guardOperations(this.modules);
 		this.load_default_values();
 		this.render_main_gui();
 	}
@@ -203,6 +205,7 @@ class Base_gui_class {
 
 		//menu events
 		this.GUI_menu.on('select_target', async (target, object) => {
+			if (config.PAINTX && !canUse(target)) return;
 			var parts = target.split('.');
 			var module = parts[0];
 			var function_name = parts[1];

@@ -1,3 +1,4 @@
+import {canUse} from './unlimited/features.mjs';
 //main config file
 
 var config = { PAINTX: globalThis.PAINTX === true };
@@ -789,7 +790,8 @@ if (config.PAINTX) {
 	font.value = config.FONTS[0];
 	font.values = () => config.FONTS;
 	for (const tool of config.TOOLS) {
-		if (!['select', 'text', 'brush', 'crop', 'erase', 'pick_color', 'shape', 'fill', 'selection'].includes(tool.name))
+		if (tool.name == 'remove') delete tool.attributes.method;
+		if (!canUse('tool/' + tool.name))
 			tool.visible = false;
 	}
 }

@@ -112,8 +112,12 @@ async function add_test_layers(page) {
 			ctx.fillRect(40, 40, 120, 80);
 			ctx.fillStyle = '#000000';
 			ctx.beginPath();
-			ctx.arc(280, 180, 60, 0, Math.PI * 2);
-			ctx.fill();
+			// Explicit pixel centers give the zero-tolerance wand the same opaque
+			// 120 x 120 circle on rasterizers with different edge coverage.
+			for (let y = -60; y < 60; y++) {
+				const half = Math.floor(Math.sqrt(3600 - (y + 0.5) ** 2) + 0.5);
+				ctx.fillRect(280 - half, 180 + y, half * 2, 1);
+			}
 		});
 		//top layer is active, so it must have texture: flat colors are not changed by many effects
 		var top = make(160, 120, function (ctx) {

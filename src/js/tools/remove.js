@@ -2,19 +2,9 @@ import app from './../app.js';
 import config from './../config.js';
 import Base_brush_class from './../core/base-brush.js';
 import {add_capsule} from './../libs/brush-engine.js';
-import {inpaint_canvas, get_canvas_mask_bounds} from './../libs/inpaint/inpaint.js';
-import {confirm_download, inpaint_canvas_ai, run_with_progress} from './../libs/ai/ai.js';
-import {get_inpaint_area, has_transparency} from './../libs/ai/ai-core.js';
+import {cancel_inpaint, inpaint_canvas, get_canvas_mask_bounds} from './../libs/inpaint/inpaint.js';
 import alertify from './../../../node_modules/alertifyjs/build/alertify.min.js';
 
-//AI content of lower resolution is refined with details from image
-const REFINE_SCALE = 0.7;
-
-/**
- * Remove tool: paint over an object, on release the painted area is filled. Method AI: content is made by AI model
- * (libs/ai), Classic: copied from its surroundings (PatchMatch inpainting, see libs/inpaint). Classic is also used for
- * layer masks and transparent areas.
- */
 class Remove_class extends Base_brush_class {
 
 	constructor(ctx) {
@@ -42,6 +32,11 @@ class Remove_class extends Base_brush_class {
 		}
 		if (!app.Layers.has_pixels()) {
 			alertify.error('This layer must contain an image. Please convert it to raster to apply this tool.');
+			return false;
+		}
+		const pixelLayer = app.Layers.get_pixel_layer();
+		if (pixelLayer.width_original * pixelLayer.height_original > 16777216 || config.layer.visible === false) {
+			alertify.error('Choose a visible layer up to 16 MP.');
 			return false;
 		}
 		this.started = true;
@@ -120,29 +115,7 @@ class Remove_class extends Base_brush_class {
 		if (bounds == null) {
 			return null;
 		}
-		var use_ai = this.getParams().method.value == 'AI' && !is_mask;
-		if (use_ai) {
-			//model knows only colors, so transparent areas are filled without it
-			var area = get_inpaint_area(bounds, source.width, source.height);
-			use_ai = !has_transparency(ctx.getImageData(area.x, area.y, area.width, area.height).data);
-		}
-		if (!use_ai) {
-			return this.with_progress((on_progress) => inpaint_canvas(source, mask_canvas, on_progress));
-		}
-
-		if (!await confirm_download('inpaint')) {
-			return null;
-		}
-		var guess = await run_with_progress('Removing object',
-			(options) => inpaint_canvas_ai(source, mask_canvas, bounds, options));
-		if (guess == null) {
-			//failed or canceled
-			return null;
-		}
-		if (guess.scale >= REFINE_SCALE) {
-			return guess.canvas;
-		}
-		return this.with_progress((on_progress) => inpaint_canvas(source, mask_canvas, on_progress, guess));
+		return this.with_progress((on_progress) => inpaint_canvas(source, mask_canvas, on_progress));
 	}
 
 	/**
@@ -152,6 +125,10 @@ class Remove_class extends Base_brush_class {
 	 * @returns {Promise<*>} result of task, null if it failed
 	 */
 	async with_progress(task) {
+		const cancel = event => {
+			if (event.key === 'Escape') cancel_inpaint();
+		};
+		document.addEventListener('keydown', cancel);
 		var notification = alertify.message(this.progress_message + ' 0%', 0);
 		try {
 			return await task((value) => {
@@ -163,6 +140,7 @@ class Remove_class extends Base_brush_class {
 			return null;
 		}
 		finally {
+			document.removeEventListener('keydown', cancel);
 			notification.dismiss();
 		}
 	}

@@ -13,6 +13,13 @@
  * No DOM access, so it can run inside a Web Worker.
  */
 
+// Worker processes one synchronous fill at a time. Restart the sequence for each job.
+let seed;
+function random() {
+	seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+	return seed / 4294967296;
+}
+
 var PATCH_RADIUS = 3; //7x7 patches
 var MIN_LEVEL_SIZE = 24; //smallest side of the coarsest level, in pixels
 var GUESS_ITERATIONS = 2; //on level of guess: few, so its structure stays
@@ -28,6 +35,7 @@ var GUESS_ITERATIONS = 2; //on level of guess: few, so its structure stays
  * @returns {Uint8ClampedArray} new image data, known pixels are unchanged
  */
 export function inpaint(rgba, mask, width, height, on_progress, guess) {
+	seed = 0x504158;
 	var r = PATCH_RADIUS;
 	var progress = on_progress || function () {};
 
@@ -360,7 +368,7 @@ function diffuse_fill(level) {
 }
 
 function random_source(level) {
-	return level.sources[(Math.random() * level.sources.length) | 0];
+	return level.sources[(random() * level.sources.length) | 0];
 }
 
 function random_nnf(level) {
@@ -518,8 +526,8 @@ function patch_match(level, distances, r, pass) {
 		var best = nnf[idx];
 		var bx = best % w, by = (best - bx) / w;
 		for (var radius = max_radius; radius >= 1; radius = radius >> 1) {
-			var sx = bx + Math.round((Math.random() * 2 - 1) * radius);
-			var sy = by + Math.round((Math.random() * 2 - 1) * radius);
+			var sx = bx + Math.round((random() * 2 - 1) * radius);
+			var sy = by + Math.round((random() * 2 - 1) * radius);
 			try_candidate(idx, x, y, sx, sy);
 		}
 

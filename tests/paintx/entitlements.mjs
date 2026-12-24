@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import {createAccess, registry, guardOperations, canUse} from '../../src/js/unlimited/features.mjs';
+import {inpaint} from '../../src/js/libs/inpaint/inpaint-core.js';
+
+for (const unlocked of [false, true]) {
+	const allowed = createAccess(() => unlocked);
+	const modules = {};
+	assert.equal(allowed('unknown'), false);
+	for (const [id, feature] of registry) {
+		assert.equal(allowed(id), unlocked || feature.tier === 'free', id);
+		assert.equal(canUse(id), true);
+		if (!id.includes('.')) continue;
+		const [key, method] = id.split('.');
+		(modules[key] ??= {})[method] = () => id;
+	}
+	guardOperations(modules, allowed);
+	for (const [key, owner] of Object.entries(modules)) {
+		for (const [method, run] of Object.entries(owner)) {
+			const id = key + '.' + method;
+			assert.equal(run(), allowed(id) ? id : undefined);
+		}
+	}
+}
+const input = new Uint8ClampedArray(64 * 64 * 4).fill(255);
+const mask = new Uint8Array(4096);
+for (let y = 28; y < 36; y++) {
+	for (let x = 28; x < 36; x++) {
+		mask[y * 64 + x] = 1;
+		input[(y * 64 + x) * 4] = 0;
+	}
+}
+const run = () => inpaint(input.slice(), mask.slice(), 64, 64);
+const output = run();
+assert.deepEqual(output, run());
+assert.ok(output.every(value => value === 255));
+console.log(registry.size, 'free/unlocked decisions, module dispatch and deterministic fill passed');

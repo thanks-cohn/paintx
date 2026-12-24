@@ -301,9 +301,10 @@ class File_open_class {
 					}
 				}
 				for (const layer of data.layers) {
+					if (layer.type == 'adjustment' && !['levels','curves','hue_saturation','exposure','color_balance'].includes(layer.data?.kind)) throw Error();
 					if (layer.type == 'image' && !images.has(layer.id)) throw Error();
-					if (layer.filters?.some(filter => !['brightness', 'contrast'].includes(filter.name))) throw Error();
-					if (layer.type != null && !['image','text','brush','group'].includes(layer.type)
+					if (layer.filters?.some(filter => !['brightness', 'contrast', 'blur', 'sepia'].includes(filter.name))) throw Error();
+					if (layer.type != null && !['image','text','brush','group','adjustment'].includes(layer.type)
 						&& !app.GUI.GUI_tools.tools_modules.shape.object.is_shape(layer.type)) throw Error();
 					if (layer.type == 'text') {
 						for (const line of layer.data) {

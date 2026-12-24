@@ -7,6 +7,13 @@ var worker = null;
 var request_id = 0;
 var requests = {};
 
+export function cancel_inpaint() {
+	worker?.terminate();
+	worker = null;
+	for (const request of Object.values(requests)) request.reject(new Error('Retouch canceled.'));
+	requests = {};
+}
+
 function get_worker() {
 	if (worker != null)
 		return worker;
@@ -50,10 +57,13 @@ function get_worker() {
  */
 function run_worker(message, on_progress) {
 	return new Promise(function (resolve, reject) {
+		if (message.width * message.height > 2097152) throw Error('Retouch a smaller area.');
+		if (Object.keys(requests).length) throw Error('Wait for the current retouch.');
+		const active = get_worker();
 		var id = ++request_id;
 		requests[id] = {resolve: resolve, reject: reject, on_progress: on_progress};
 		var buffers = [message.data, message.mask, message.source, message.guess].filter(Boolean).map((array) => array.buffer);
-		get_worker().postMessage(Object.assign({id: id}, message), buffers);
+		active.postMessage(Object.assign({id: id}, message), buffers);
 	});
 }
 
