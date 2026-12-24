@@ -24,7 +24,7 @@ async function measure(folder) {
 			const startup = Date.now()-start;
 			const height = width*9/16;
 			const file = await fixture(page,width,height);
-			const [chooser] = await Promise.all([page.waitForEvent('filechooser'),page.evaluate(()=>FileOpen.open_file())]);
+			const [chooser] = await Promise.all([page.waitForEvent('filechooser'),page.evaluate(()=>window.FileOpen.open_file())]);
 			const opened = Date.now();
 			await chooser.setFiles(file);
 			await page.waitForFunction(w=>AppConfig.WIDTH===w && !AppConfig.background_tasks,width);

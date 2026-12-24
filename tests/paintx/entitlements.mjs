@@ -45,3 +45,14 @@ assert.deepEqual(geometry(400,200,defaults),{width:1600,height:800,dw:1600,dh:80
 assert.equal(geometry(400,200,{...defaults,mode:'Fill'}).dw,2400);
 assert.equal(geometry(400,200,{...defaults,mode:'Exact'}).dh,1200);
 assert.equal(filename('../photo.png',0,'WEBP'),'001-___photo-paintx.webp');
+
+import {checkHeader} from '../../src/js/unlimited/recipe.mjs';
+const png = Uint8Array.from([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,16,0,0,0,16,0]);
+checkHeader(png.buffer);
+png[19] = 1;
+assert.throws(()=>checkHeader(png.buffer),/16 MP/);
+assert.throws(()=>checkHeader(new ArrayBuffer(64)),/Unsupported/);
+for (const [name,id] of [['brush','tool/brush'],['selection','tool/selection'],['brightness','effects/common/brightness.brightness'],
+	['contrast','effects/common/contrast.contrast'],['project','file/open.project'],['export','file/save.export']]) {
+	assert.ok(createAccess(()=>false)(id),name);
+}

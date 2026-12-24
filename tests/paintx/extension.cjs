@@ -61,8 +61,13 @@ const dir = path.resolve(process.argv[2] || 'build/paintx');
 			await page.mouse.move(...to,{steps:8});
 			await page.mouse.up();
 		};
-		if (process.env.UNLIMITED) {
-			await require("./unlimited.cjs")({page,menu,point});
+		if (process.env.RETOUCH) {
+			await require("./retouch.cjs")({page,menu,point,drag});
+			expect(errors).toEqual([]);
+			return;
+		}
+		if (process.env.UNLIMITED || process.env.COMPOSITE) {
+			await require(process.env.COMPOSITE ? "./composite.cjs" : "./unlimited.cjs")({page,menu,point});
 			expect(errors).toEqual([]);
 			return;
 		}
