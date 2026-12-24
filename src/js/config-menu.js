@@ -1175,6 +1175,7 @@ if (globalThis.PAINTX === true) {
 		}
 	}
 	index(menuDefinition);
+	if (canUse('file/batch.open')) localMenu[0].children.push({name:'Batch Studio', target:'file/batch.open'});
 	const children = [];
 	for (const [name, ids] of Object.entries(families)) {
 		const commands = ids.split(' ').filter(id => !id.startsWith('tool/') && canUse(id));

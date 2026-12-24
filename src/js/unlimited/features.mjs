@@ -95,3 +95,4 @@ for (const group of localMenu) {
 	for (const entry of group.children) register(entry.target, group.name, 'free');
 }
 for (const id of ['image/rotate.left','image/rotate.right','tool/size_down','tool/size_up','tool/hardness_down','tool/hardness_up','tool/default_color']) register(id, 'Shortcut', 'free');
+register('file/batch.open','Batch Studio','unlimited');

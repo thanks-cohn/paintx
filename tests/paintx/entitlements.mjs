@@ -1,3 +1,4 @@
+import console from "node:console";
 import assert from 'node:assert/strict';
 import {createAccess, registry, guardOperations, canUse} from '../../src/js/unlimited/features.mjs';
 import {inpaint} from '../../src/js/libs/inpaint/inpaint-core.js';
@@ -34,3 +35,13 @@ const output = run();
 assert.deepEqual(output, run());
 assert.ok(output.every(value => value === 255));
 console.log(registry.size, 'free/unlocked decisions, module dispatch and deterministic fill passed');
+
+import {defaults,validate,geometry,filename} from '../../src/js/unlimited/recipe.mjs';
+assert.deepEqual(validate(JSON.parse(JSON.stringify(defaults))),defaults);
+for (const patch of [{version:2},{mode:'script'},{url:'https://example.invalid'},{quality:-1},{width:8192,height:8192},{text:{}}]) {
+	assert.throws(() => validate({...defaults,...patch}));
+}
+assert.deepEqual(geometry(400,200,defaults),{width:1600,height:800,dw:1600,dh:800});
+assert.equal(geometry(400,200,{...defaults,mode:'Fill'}).dw,2400);
+assert.equal(geometry(400,200,{...defaults,mode:'Exact'}).dh,1200);
+assert.equal(filename('../photo.png',0,'WEBP'),'001-___photo-paintx.webp');

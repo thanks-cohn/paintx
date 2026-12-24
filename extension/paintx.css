@@ -34,3 +34,16 @@ body .logo:after, body #undo_button, body #layer_group_add, body #layer_mask_add
 }
 #tools_container .item.active { background-color: #176559; }
 #main_menu .menu_bar { background-color: #192329; }
+dialog.px-batch { margin:auto; width:min(620px,92vw); max-height:88vh; padding:20px; background:#192329; color:#eef7f6; border:1px solid #536773; border-radius:12px; font:14px/1.5 system-ui; overflow:auto; }
+.px-batch::backdrop { background:#061018ab; }
+.px-batch h2 { font:600 20px system-ui; color:#77e3c6; }
+.px-batch fieldset { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); gap:10px; margin:14px 0; }
+.px-batch p,.px-batch label:first-child { grid-column:1/-1; margin:6px 0; }
+.px-batch :is(input,select,button) { display:block; padding:6px; width:100%; min-width:0; color:inherit; background:#34414a; border:1px solid #536773; border-radius:5px; font:inherit; }
+.px-batch input[type=checkbox] { width:20px; height:20px; }
+.px-batch button { cursor:pointer; }
+.px-batch > button { display:inline-block; width:auto; margin-right:8px; }
+.px-batch #run { background:#77e3c6; color:#122922; }
+.px-batch :disabled { opacity:.6; }
+.px-batch a { color:#8cedd5; overflow-wrap:anywhere; }
+.px-batch img { display:block; max-width:100%; max-height:180px; }
