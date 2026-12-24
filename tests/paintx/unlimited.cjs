@@ -59,6 +59,34 @@ module.exports = async function unlimited({page,menu,point}) {
 	}
 	await panel.evaluate(d=>{d.querySelector('#run').click();d.querySelector('#stop').click()});
 	await expect(panel.getByRole('status')).toContainText('Canceled.');
+	const [download] = await Promise.all([page.waitForEvent('download'),panel.locator('#exportRecipe').click()]);
+	const recipeFile = await download.path();
+	const exported = JSON.parse(require('node:fs').readFileSync(recipeFile,'utf8'));
+	expect(exported).toMatchObject({version:1,name:'Web',width:120,height:120,text:'PaintX',format:'PNG'});
+	await panel.locator('#width').fill('99');
+	await panel.locator('#importRecipe').setInputFiles({name:'bad.json',mimeType:'application/json',
+		buffer:Buffer.from(JSON.stringify({...exported,script:'alert(1)'}))});
+	await expect(panel.getByRole('status')).toContainText('Invalid recipe');
+	await expect(panel.locator('#width')).toHaveValue('99');
+	await panel.locator('#importRecipe').setInputFiles(recipeFile);
+	await expect(panel.getByRole('status')).toHaveText('Recipe loaded.');
+	await expect(panel.locator('#width')).toHaveValue('120');
+	await panel.locator('#watermark').check();
+	await panel.locator('#logo').setInputFiles(await fixture(page,64,64));
+	for (const [format,mode,mime] of [['JPG','Fill','image/jpeg'],['WEBP','Exact','image/webp']]) {
+		await panel.locator('#format').selectOption(format);
+		await panel.locator('#mode').selectOption(mode);
+		await input.setInputFiles(await fixture(page,180,120,mime));
+		await panel.locator('#run').click();
+		await expect(panel.getByRole('status')).toHaveText('1 ready, 0 failed, 0 unprocessed.');
+		const [output] = await Promise.all([page.waitForEvent('download'),panel.locator('a').click()]);
+		const bytes = require('node:fs').readFileSync(await output.path());
+		if (format==='JPG') expect(bytes.readUInt16BE(0)).toBe(0xffd8);
+		else expect(bytes.toString('ascii',8,12)).toBe('WEBP');
+		await page.waitForFunction(()=>document.querySelector('.px-batch img')?.naturalWidth===120);
+		expect(await panel.locator('img').evaluate(el=>el.naturalHeight)).toBe(120);
+	}
+	console.log('Recipe roundtrip, atomic invalid import, logo, JPEG Fill and WebP Exact downloads passed');
 	await panel.locator('#done').click();
 	expect(await page.evaluate(()=>FileSave.export_as_json())).toBe(before);
 	console.log('Batch conversion, partial failure, cancellation and document isolation passed');

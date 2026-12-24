@@ -33,6 +33,7 @@ jobs:
           UNLIMITED=1 node tests/paintx/extension.cjs build/extracted
           COMPOSITE=1 node tests/paintx/extension.cjs build/extracted
           RETOUCH=1 node tests/paintx/extension.cjs build/extracted
+          CLIPBOARD=1 node tests/paintx/extension.cjs build/extracted
           CONTROLS=1 node tests/paintx/extension.cjs build/extracted
           LAYERS=1 node tests/paintx/extension.cjs build/extracted
       - uses: actions/upload-artifact@v4

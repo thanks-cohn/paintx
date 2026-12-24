@@ -20,9 +20,9 @@
 
 ## Still required before release
 
-- Run full free workflow coverage, including clipboard, drag/drop, every keyboard binding, toolbar launch, narrow-layout interaction and installed free entitlement injection. Verify no loss when entitlement expires with a dialog or tool active.
+- Run full free workflow coverage, including external clipboard interoperability, every keyboard binding, toolbar launch, narrow-layout interaction and installed free entitlement injection. Verify no loss when entitlement expires with a dialog or tool active.
 - Check transformed, hidden and parent-locked pixels, mask edge cases, clipping, distribution, color replacement, effect reset and apply in partial selections. Inspect actual removal, sampled healing and clone strokes on photographic fixtures. Test cancellation during worker progress and hostile or malformed projects. Worker crops are limited to 2 Mi pixels. Source layers are limited to 16 Mi pixels for heal/remove.
-- Test recipe export/import, logo and mixed codec batches on large files, collision prompts and near-limit memory. Confirm system Chrome on Linux and Windows, full benchmarks, peak process memory and long sessions. Historical foundation benchmark and smoke counts in QUALIFICATION.md are not premium passes.
+- Test logo and mixed codec batches on large files, collision prompts and near-limit memory. Confirm system Chrome on Linux and Windows, full benchmarks, peak process memory and long sessions. Historical foundation benchmark and smoke counts in QUALIFICATION.md are not premium passes.
 - Review third-party redistribution and licensing, especially AlertifyJS. Do not enable deferred formats, recovery, fonts or other Gate C workflows pending qualification. Current scores remain estimates. No test provided evidence of willingness to pay or lower maintenance cost.
 
 ## Extracted artifact checks
@@ -38,3 +38,20 @@ Batch tests used 64×64 synthetic PNGs with 120×120 output, a text watermark an
 | 100 | 43,567 | 7,796,260 |
 
 A separate mixed batch produced one valid 120×80 preview and one reported error. Immediate cancel stopped further work. Project serialization before and after matched. Node tests rejected a PNG header one pixel column over the 16 Mi pixel limit.
+
+## Free checks and paired measurements
+
+The extracted archive also passed CONTROLS, LAYERS and CLIPBOARD with Chrome for Testing. Coverage included malformed input, PNG/JPEG/WebP import, turns, Escape, context commands, denied cut, keyboard deletion, lock and visibility, flips, resize, canvas size, brightness, contrast, picker, fill, eraser, duplicate, last-layer placeholder, shape history, synthetic file drop, ellipse selection, browser cut/undo/paste.
+
+The [first comparison](unlimited-loaded.jsonl) overlapped other tests during the premium leg. It showed 5058 ms to export and decode 4K on the preview versus 932 ms on the reference. To separate scheduling from application behavior, I repeated both legs without other test jobs. The [quiet comparison](unlimited-perf.jsonl) used fresh installed-extension profiles, reference first, one tab per resolution, one observation each. Startup covers navigation through initial render, import covers chooser handoff through application readiness. Times are milliseconds. Heap is JS bytes after exporting PNG and decoding back to the canvas.
+
+| Package | Resolution | Startup | Import | Export + decode | JS heap |
+|---|---|---:|---:|---:|---:|
+| Reference | 1920×1080 | 1715 | 851 | 227 | 7,852,136 |
+| Preview | 1920×1080 | 3020 | 603 | 145 | 8,176,174 |
+| Reference | 3840×2160 | 1125 | 716 | 663 | 6,763,001 |
+| Preview | 3840×2160 | 887 | 442 | 803 | 6,846,124 |
+
+Both cases produced the same sampled pixel and PNG size as the reference. Cold preview navigation and the 4K export were slower in this sample. Timing variance and test order prevent a no-regression conclusion. Collect repeated alternating cold starts and peak process memory before release.
+
+A repeat of UNLIMITED with recipe and codec checks completed 1/10/100 PNGs in 247/606/6375 ms (10,136,003 / 10,826,539 / 12,156,131 JS heap bytes). It exported and reimported the named recipe, rejected a script field without changing the form, selected a local logo and verified 120×120 decoded preview dimensions and actual JPEG Fill and WebP Exact download signatures. The earlier batch timing overlapped other work. Neither run measures peak memory.
