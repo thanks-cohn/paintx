@@ -25,10 +25,18 @@ for (const [dir,pkg] of Object.entries(require('../package-lock.json').packages)
 		if (fs.statSync(path.join(dir,file)).isFile()) notices.push(dir.split('node_modules/').pop()+' '+pkg.version+'\n'+fs.readFileSync(path.join(dir,file),'utf8'));
 	}
 }
+// This dependency publishes its MIT notice at the end of its README.
+const gifNotice = fs.readFileSync('node_modules/gif.js.optimized/README.md','utf8');
+if (!gifNotice.includes('The MIT License (MIT)')) throw Error('Missing GIF license');
+notices.push('gif.js.optimized\n'+gifNotice.slice(gifNotice.indexOf('The MIT License (MIT)')));
 fs.writeFileSync(path.join(out,'NOTICES.txt'), notices.join('\n\n'));
 config.output.path = path.join(out,'dist');
+config.output.environment = { globalThis: true };
 config.resolve.alias[path.resolve('src/js/libs/ai/ai.js')] = false;
 config.resolve.alias[path.resolve('src/js/libs/avif/avif-worker.js')] = false;
+config.resolve.alias[path.resolve("node_modules/pica/dist/pica.js")] = path.resolve("node_modules/pica/index.js");
+config.resolve.alias[path.resolve("node_modules/pica/lib/mathlib")] = path.resolve("tools/pica-js.cjs");
+config.resolve.alias.webworkify = false;
 config.mode = 'production';
 if (process.env.PAINTX_FAST) config.optimization = {minimize:false};
 config.devtool = false;

@@ -710,6 +710,7 @@ class File_save_class {
 	 * @returns {Promise<{blob: Blob, warnings: string[]}>}
 	 */
 	async encode_psd() {
+		if (config.PAINTX) throw Error('PSD export is unavailable.');
 		config.background_tasks++;
 		try {
 			const { save_psd } = await import(/* webpackChunkName: "psd" */ './../../libs/psd/psd-save.js');
@@ -911,6 +912,7 @@ class File_save_class {
 	 * @returns {Promise<Blob>}
 	 */
 	encode(canvas, type, quality) {
+		if (config.PAINTX && !['PNG','JPG','WEBP'].includes(type)) return Promise.reject(Error('Unsupported type.'));
 		if (type == 'AVIF') {
 			return this.encode_avif(canvas, quality);
 		}

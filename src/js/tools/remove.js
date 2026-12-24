@@ -35,7 +35,7 @@ class Remove_class extends Base_brush_class {
 			return false;
 		}
 		const pixelLayer = app.Layers.get_pixel_layer();
-		if (pixelLayer.width_original * pixelLayer.height_original > 16777216 || config.layer.visible === false) {
+		if (pixelLayer.width_original * pixelLayer.height_original > 16777216 || !app.Layers.is_layer_visible(config.layer)) {
 			alertify.error('Choose a visible layer up to 16 MP.');
 			return false;
 		}
@@ -168,7 +168,7 @@ class Remove_class extends Base_brush_class {
 
 		//layer changed or was deleted while processing
 		var current = this.Base_layers.get_layer(layer.id);
-		if (current == null || this.Base_layers.get_pixel_source(current) !== source_link) {
+		if (current == null || app.Layers.is_locked(current) || !app.Layers.is_layer_visible(current) || this.Base_layers.get_pixel_source(current) !== source_link) {
 			alertify.error('Layer was changed while processing, change was canceled.');
 			return;
 		}

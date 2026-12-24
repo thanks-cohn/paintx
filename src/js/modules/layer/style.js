@@ -1,3 +1,4 @@
+import {canUse} from '../../unlimited/features.mjs';
 import app from './../../app.js';
 import config from './../../config.js';
 import Base_layers_class from './../../core/base-layers.js';
@@ -213,6 +214,7 @@ class Layer_style_class {
 	 * @param {string} type key of STYLE_TITLES
 	 */
 	edit(type) {
+		if (config.PAINTX && !canUse('layer/style.' + type)) return;
 		var layer = config.layer;
 		if (this.Base_layers.is_adjustment(layer)) {
 			alertify.error('Adjustment layer can not have styles.');

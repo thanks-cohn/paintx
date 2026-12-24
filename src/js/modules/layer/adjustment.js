@@ -1,3 +1,4 @@
+import {canUse} from '../../unlimited/features.mjs';
 import app from './../../app.js';
 import config from './../../config.js';
 import Base_layers_class from './../../core/base-layers.js';
@@ -71,6 +72,7 @@ class Layer_adjustment_class {
 	 * @param {string} kind
 	 */
 	async add(kind) {
+		if (config.PAINTX && !canUse('layer/adjustment.' + kind)) return;
 		var settings = {
 			type: 'adjustment',
 			name: TITLES[kind] + ' #' + this.Base_layers.auto_increment,

@@ -147,7 +147,7 @@ class Clone_class extends Base_stamp_brush_class {
 			this.set_source();
 			return false;
 		}
-		if (app.Layers.warn_if_locked()) {
+		if (!app.Layers.is_layer_visible(config.layer) || app.Layers.warn_if_locked()) {
 			return false;
 		}
 		if (this.clone_coords === null) {

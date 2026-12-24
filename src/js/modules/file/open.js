@@ -764,6 +764,7 @@ class File_open_class {
 	 * @param {object|null} document_file where to save it later, see app.DocumentFile
 	 */
 	async open_psd(buffer, document_file = null) {
+		if (config.PAINTX) return false;
 		var notice = alertify.message('Opening PSD file...', 0);
 		config.background_tasks++;
 		try {

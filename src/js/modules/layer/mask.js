@@ -1,3 +1,4 @@
+import {canUse} from '../../unlimited/features.mjs';
 import app from './../../app.js';
 import config from './../../config.js';
 import Base_layers_class from './../../core/base-layers.js';
@@ -60,6 +61,7 @@ class Layer_mask_class {
 	}
 
 	add_mask(hide) {
+		if (config.PAINTX && !canUse(hide ? 'layer/mask.add_hidden' : 'layer/mask.add')) return;
 		var layer = this.get_layer(false);
 		if (layer == null) {
 			return;

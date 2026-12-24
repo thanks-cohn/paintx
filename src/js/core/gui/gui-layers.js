@@ -1,3 +1,4 @@
+import {canUse} from '../../unlimited/features.mjs';
 /*
  * miniPaint - https://github.com/viliusle/miniPaint
  * author: Vilius L.
@@ -137,6 +138,7 @@ class GUI_layers_class {
 				activate.then(() => _this.Layer_adjustment.edit());
 			}
 			else if (target.id == 'layer_mask') {
+				if (config.PAINTX && !canUse(event.shiftKey ? 'layer/mask.toggle_enabled' : 'layer/mask.edit')) return;
 				//layer mask: click - edit mask or pixels, Shift+click - disable / enable
 				var layer_id = parseInt(target.dataset.id);
 				var select = layer_id == config.layer.id ? Promise.resolve()
@@ -204,6 +206,7 @@ class GUI_layers_class {
 			}
 			else if (target.id == 'delete_style') {
 				//delete layer style
+				if (config.PAINTX && !canUse('layer/style.clear')) return;
 				_this.Layer_style.delete(parseInt(target.dataset.pid), target.dataset.style);
 			}
 			else if (target.id == 'style_name') {
@@ -225,6 +228,7 @@ class GUI_layers_class {
 				var key = target.dataset.filter.toLowerCase();
 				for (var i in effects) {
 					if(effects[i].title.toLowerCase() == key){
+						if (config.PAINTX && !canUse('effects/common/' + key + '.' + key)) return;
 						_this.Base_layers.select(target.dataset.pid);
 						var function_name = _this.Effects_browser.get_function_from_path(key);
 						effects[i].object[function_name](target.dataset.id);

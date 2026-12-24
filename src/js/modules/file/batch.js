@@ -1,5 +1,5 @@
 import app from '../../app.js';
-import {defaults,validate,geometry,filename} from '../../unlimited/recipe.mjs';
+import {checkHeader,defaults,validate,geometry,filename} from '../../unlimited/recipe.mjs';
 import {canUse} from '../../unlimited/features.mjs';
 
 const accept = 'image/png,image/jpeg,image/webp';
@@ -7,10 +7,7 @@ const storageKey = 'paintx.recipes.v1';
 
 async function decode(file) {
 	if (!file || file.size > 32*1024*1024) throw Error('Select a PNG, JPEG or WebP up to 32 MiB.');
-	const bytes = new Uint8Array(await file.slice(0,12).arrayBuffer());
-	const tag = String.fromCharCode(...bytes);
-	if (!(tag.startsWith('\x89PNG\r\n\x1a\n') || tag.startsWith('\xff\xd8\xff')
-		|| tag.startsWith('RIFF') && tag.slice(8) === 'WEBP')) throw Error('Unsupported image signature.');
+	checkHeader(await file.slice(0,1048576).arrayBuffer());
 	const image = await createImageBitmap(file);
 	if (image.width*image.height > 16777216 || Math.max(image.width,image.height) > 16384) {
 		image.close();
@@ -59,6 +56,8 @@ export default class Batch {
 	open() {
 		if (!canUse('file/batch.open')) return;
 		const dialog = document.createElement('dialog');
+		// Keep typing and shortcuts inside the modal away from editor listeners.
+		for (const event of ['keydown','keyup','paste','drop']) dialog.addEventListener(event,e=>e.stopPropagation());
 		dialog.className = 'px-batch';
 		dialog.innerHTML = `
 			<h2>Batch Studio</h2>
