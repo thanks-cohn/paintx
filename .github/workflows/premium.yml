@@ -1,0 +1,44 @@
+name: PaintX Unlimited developer QA
+on:
+  push:
+    branches: [paintx-premium]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: '0'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: node tests/paintx/entitlements.mjs
+      - run: node tools/extension.cjs
+      - run: node tools/audit-premium.cjs
+      - run: npx playwright install --with-deps --no-shell chromium
+      - run: |
+          sha256sum -c PaintX-premium-dev-unpacked.zip.sha256
+          unzip -t PaintX-premium-dev-unpacked.zip
+          unzip -q PaintX-premium-dev-unpacked.zip -d build/extracted
+          diff -qr build/extracted build/paintx
+          node tests/paintx/extension.cjs build/extracted
+          UNLIMITED=1 node tests/paintx/extension.cjs build/extracted
+          COMPOSITE=1 node tests/paintx/extension.cjs build/extracted
+          RETOUCH=1 node tests/paintx/extension.cjs build/extracted
+          CONTROLS=1 node tests/paintx/extension.cjs build/extracted
+          LAYERS=1 node tests/paintx/extension.cjs build/extracted
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PaintX-Unlimited-unlocked-QA-only
+          path: PaintX-premium-dev-unpacked.zip*
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
