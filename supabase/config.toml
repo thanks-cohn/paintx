@@ -1,0 +1,2 @@
+[functions.paintx-sandbox-webhook]
+verify_jwt = false
