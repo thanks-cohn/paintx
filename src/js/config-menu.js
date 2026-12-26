@@ -1166,7 +1166,7 @@ const menuDefinition = [
 
 
 // A positive list also limits keyboard commands registered by Base_shortcuts.
-if (globalThis.PAINTX === true) {
+export function configurePaintXMenu() {
 	const items = new Map();
 	function index(entries) {
 		for (const item of entries) {

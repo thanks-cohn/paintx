@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "PaintX Unlimited (Developer Preview)",
+  "name": "PaintX",
   "description": "Edit local images in independent tabs. Based on miniPaint.",
   "version": "0.2.0",
-  "version_name": "0.2.0 Unlimited • Unlocked QA only",
+  "version_name": "0.2.0 Licensing candidate",
   "action": {
     "default_title": "Open PaintX",
     "default_icon": {
@@ -19,10 +19,11 @@
     "48": "paintx-48.png",
     "128": "paintx-128.png"
   },
+  "host_permissions": ["https://symmutvipaafyreltxuq.supabase.co/*"],
   "background": {
     "service_worker": "launch.js"
   },
   "content_security_policy": {
-    "extension_pages": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'"
+    "extension_pages": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob: https://symmutvipaafyreltxuq.supabase.co; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'"
   }
 }

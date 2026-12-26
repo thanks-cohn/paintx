@@ -1,3 +1,5 @@
+import {hasVerifiedLease} from './licensing/access.mjs';
+
 // Stable operation IDs are also the menu dispatch targets.
 export const freeTools = 'select text brush crop erase pick_color shape fill selection'.split(' ');
 export const families = {
@@ -28,8 +30,7 @@ export function createAccess(provider) {
 		return !!feature && (feature.tier === 'free' || provider(id) === true);
 	};
 }
-// Developer preview only. Replace at composition time, never via a user preference.
-export const canUse = createAccess(() => true);
+export const canUse = createAccess(hasVerifiedLease);
 
 export function guardOperations(modules, allowed = canUse) {
 	for (const {id, tier} of registry.values()) {

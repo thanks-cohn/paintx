@@ -14,7 +14,10 @@ import './../../node_modules/alertifyjs/build/css/alertify.min.css';
 //js
 import { setup_paintx } from './paintx.js';
 import app from './app.js';
-import config from './config.js';
+import config, {configurePaintXTools} from './config.js';
+import {configurePaintXMenu} from './config-menu.js';
+import {loadVerifiedLease} from './unlimited/licensing/access.mjs';
+import {mountLicensing} from './unlimited/licensing/ui.mjs';
 import './core/components/index.js';
 import Base_gui_class from './core/base-gui.js';
 import Base_layers_class from './core/base-layers.js';
@@ -37,6 +40,11 @@ window.addEventListener('load', async function (e) {
 	if (config.PAINTX && !await window.localFonts) {
 		document.body.textContent = 'PaintX could not load local fonts. Check the extracted fonts folder.';
 		return;
+	}
+	if (config.PAINTX) {
+		await loadVerifiedLease();
+		configurePaintXTools();
+		configurePaintXMenu();
 	}
 	// Initiate app
 	var Layers = new Base_layers_class();
@@ -76,6 +84,9 @@ window.addEventListener('load', async function (e) {
 	// Render all
 	GUI.init();
 	Layers.init();
-	if (config.PAINTX) setup_paintx();
+	if (config.PAINTX) {
+		setup_paintx();
+		mountLicensing();
+	}
 	else app.Embed.set_ready();
 }, false);

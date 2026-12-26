@@ -9,7 +9,7 @@ for (const unlocked of [false, true]) {
 	assert.equal(allowed('unknown'), false);
 	for (const [id, feature] of registry) {
 		assert.equal(allowed(id), unlocked || feature.tier === 'free', id);
-		assert.equal(canUse(id), true);
+		assert.equal(canUse(id), feature.tier === 'free');
 		if (!id.includes('.')) continue;
 		const [key, method] = id.split('.');
 		(modules[key] ??= {})[method] = () => id;

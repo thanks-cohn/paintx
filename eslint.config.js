@@ -59,6 +59,14 @@ module.exports = [
 		},
 	},
 	{
+		files: ['src/js/unlimited/licensing/*.mjs', 'supabase/functions/**/*.mjs'],
+		languageOptions: { globals: { ...globals.browser, chrome: 'readonly' } },
+	},
+	{
+		files: ['tests/paintx/*.mjs'],
+		languageOptions: { globals: globals.node },
+	},
+	{
 		files: ['tools/**/*.mjs'],
 		languageOptions: {
 			sourceType: 'module',

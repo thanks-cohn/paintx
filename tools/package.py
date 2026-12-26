@@ -7,7 +7,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 root = Path(__file__).resolve().parents[1]
 source = root / "build/paintx"
-artifact = root / "PaintX-premium-dev-unpacked.zip"
+artifact = root / "PaintX-licensing-candidate.zip"
 with ZipFile(artifact, "w") as output:
     for file in sorted(source.rglob("*")):
         if not file.is_file():
@@ -25,8 +25,9 @@ with ZipFile(artifact) as archive:
     assert archive.testzip() is None
     manifest = json.loads(archive.read("manifest.json"))
     assert manifest["manifest_version"] == 3
-    assert manifest["version"] == "0.2.0" and "QA" in manifest["version_name"]
-    assert not any(manifest.get(key) for key in ("permissions", "host_permissions", "content_scripts"))
+    assert manifest["version"] == "0.2.0" and "Licensing candidate" in manifest["version_name"]
+    assert not any(manifest.get(key) for key in ("permissions", "content_scripts"))
+    assert manifest["host_permissions"] == ["https://symmutvipaafyreltxuq.supabase.co/*"]
     required = ["MIT-LICENSE.txt", "NOTICES.txt", "fonts/LICENSE.txt", manifest["background"]["service_worker"]]
     required.extend(manifest["icons"].values())
     required.extend(manifest["action"]["default_icon"].values())
