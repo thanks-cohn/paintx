@@ -1,3 +1,4 @@
+import { createMailer } from './mail.mjs';
 import postgres from 'npm:postgres@3.4.7';
 import { service } from './service.mjs';
 import { need, profile } from '../../../src/js/unlimited/licensing/premium-contract.mjs';
@@ -73,30 +74,7 @@ async function stripe(path: string, form?: Record<string, string>, idem?: string
   need(r.ok);
   return r.json();
 }
-async function send(to: string, code: string, id: string) {
-  const subject = (mode === 'sandbox' ? '[Sandbox] ' : '') + 'Your PaintX Unlimited license';
-  const r = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    redirect: 'error',
-    signal: AbortSignal.timeout(10000),
-    headers: {
-      Authorization: 'Bearer ' + mailKey,
-      'Content-Type': 'application/json',
-      'Idempotency-Key': id,
-    },
-    body: JSON.stringify({
-      from,
-      to: [to],
-      subject,
-      text:
-        subject +
-        '\n\n' +
-        code +
-        '\n\nOpen PaintX and choose Restore. Keep this code private.',
-    }),
-  });
-  need(r.ok && (await r.json()).id);
-}
+const send = createMailer({ from, mailKey, mode });
 const app = service(conf, (s: string, args: string[]) => sql.unsafe(s, args), stripe, send);
 Deno.serve(async (req) => {
   const path = new URL(req.url).pathname.split('/').pop();
