@@ -9,7 +9,9 @@ function get(name: string) {
   return value!;
 }
 const mode = get('LICENSING_ENVIRONMENT');
-need(mode === 'sandbox' || mode === 'live');
+need(mode === 'sandbox');
+need(get('PROJECT_REF') === 'symmutvipaafyreltxuq');
+need(get('STRIPE_ACCOUNT_ID') === 'acct_1NA0gfFrNlGgfku0');
 const p = profile(mode, get('PROJECT_REF'), JSON.parse(get('PUBLIC_ROOT')));
 need(p.issuer === get('SUPABASE_URL') + '/functions/v1/paintx-licensing');
 const sql = postgres(get('LICENSING_DB_URL'), {

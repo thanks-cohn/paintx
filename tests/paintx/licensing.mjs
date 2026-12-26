@@ -60,3 +60,20 @@ const reply = await closedService.call(enrollment);
 assert.ok(await response(p, reply, enrollment.body.request, installation, 1));
 await assert.rejects(response(p, reply, crypto.randomUUID(), installation, 1));
 console.log('Closed checkout and signed request-bound enrollment checks passed');
+
+const { openCheckout } = await import('../../src/js/unlimited/licensing/client.mjs');
+const calls = [];
+const resumeCheckout = async (action, arg) => {
+	calls.push(action);
+	assert.equal(arg.resume, true);
+	return { amount: 599, currency: 'usd', resume: true };
+};
+await openCheckout(true, resumeCheckout);
+assert.deepEqual(calls, ['quote', 'buy']);
+await assert.rejects(openCheckout(false, async () => ({
+	amount: 699, currency: 'usd', resume: false,
+})), /REQUOTE/);
+await navigator.locks.request('paintx-checkout', async () => {
+	await assert.rejects(openCheckout(true, resumeCheckout), /BUSY/);
+});
+console.log('Pending checkout resume, price mismatch and concurrent checkout checks passed');

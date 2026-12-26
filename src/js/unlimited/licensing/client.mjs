@@ -72,7 +72,11 @@ async function run(p, action, arg) {
     if (!k.recoveryCode) k.recoveryCode = 'PDX-' + b64(crypto.getRandomValues(new Uint8Array(32)));
     await db.write(k);
     if (action === 'id') return thumb(k.jwk);
-    if (p.mode === 'sandbox' && action !== 'enroll') {
+    // Idle Free installations never need enrollment or a network request.
+    if (['status', 'tick'].includes(action) && !k.pending && !k.saved && k.transition?.kind !== 'disputed') {
+      return { verified: false };
+    }
+    if (p.mode === 'sandbox' && ['quote', 'buy', 'redeem'].includes(action)) {
       try {
         const proof = await response(p, k.admission, k.admission.reply.body.request, k, k.seq || 1);
         k.assignment = proof.until;
@@ -105,14 +109,11 @@ async function run(p, action, arg) {
       return k.recoveryCode;
     }
     if (action === 'quote' || action === 'buy') {
-      // A stale second shelf must not silently turn a new buy into a retry.
+      // A stale editor tab must not silently turn a new buy into a retry.
       need(!!k.pending === !!arg?.resume, 'PENDING');
       need(!k.saved, 'REVIEW');
     }
     if (action === 'status' || action === 'tick') {
-      if (!k.pending && !k.saved && k.transition?.kind !== 'disputed') {
-        return { verified: false };
-      }
       if (claims && claims.refresh_after > now())
         return { verified: true, expires: claims.exp };
       if (k.next > now())
@@ -141,11 +142,12 @@ async function run(p, action, arg) {
     }
     if (action === 'quote') {
       const v = await rpc(p, k, 'quote', k.pending ? k.recoveryCode : undefined);
-      need(v.currency === 'usd' && v.amount === 599);
+      need(v.currency === 'usd' && v.amount === 599 && v.price === p.price, 'REQUOTE');
       await db.write(k);
       return { resume: !!k.pending, issuer: p.issuer, amount: v.amount, price: v.price, currency: v.currency };
     }
     const code = action === 'redeem' ? arg : k.recoveryCode;
+    if (action === 'redeem' && k.pending) need(code === k.recoveryCode, 'PENDING');
     if (action === 'redeem' && k.saved) need(code === k.recoveryCode, 'REVIEW');
     need(/^PDX-[A-Za-z0-9_-]{43}$/.test(code), 'INVALID');
     try {
@@ -156,7 +158,7 @@ async function run(p, action, arg) {
         k.next = 0;
         delete k.recoveryCode;
         await db.write(k);
-        return { verified: false, error: 'Unpaid checkout expired. Unlock Premium to start again.' };
+        return { verified: false, error: 'Unpaid checkout expired. Unlock Unlimited to start again.' };
       }
       const issued = await authorized(p, result, k);
       need(issued.recovery_hash === hex(await sha(utf8(code))));
@@ -214,4 +216,13 @@ export async function cachedLicense() {
   } finally {
     db.close();
   }
+}
+
+export function openCheckout(resume, perform = license) {
+  return navigator.locks.request('paintx-checkout', { ifAvailable: true }, async lock => {
+    need(lock, 'BUSY');
+    const offer = await perform('quote', { resume });
+    need(offer.amount === 599 && offer.currency === 'usd' && offer.resume === resume, 'REQUOTE');
+    return perform('buy', offer);
+  });
 }

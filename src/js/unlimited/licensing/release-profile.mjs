@@ -1,3 +1,12 @@
-// Pin the approved PaintX public trust root and issuer here before a connected build.
-// An unconfigured candidate always starts Free.
-export const licensingProfile = null;
+import { profile, need } from './premium-contract.mjs';
+import trust from './sandbox-trust.json' with { type: 'json' };
+
+// Only public, product-specific trust material is packaged.
+function configuredProfile() {
+	if (!trust.root) return null;
+	need(/^price_[A-Za-z0-9]+$/.test(trust.price));
+	need(!Object.hasOwn(trust.root, 'd'));
+	return { ...profile('sandbox', 'symmutvipaafyreltxuq', trust.root), price: trust.price };
+}
+
+export const licensingProfile = configuredProfile();
