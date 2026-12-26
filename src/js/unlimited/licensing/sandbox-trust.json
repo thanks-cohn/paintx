@@ -1,4 +1,9 @@
 {
-  "root": null,
-  "price": null
+  "root": {
+    "crv": "P-256",
+    "kty": "EC",
+    "x": "IgnaidL1OAj92C3MI3HqcamidBzpHYy6rRSkTjppPSU",
+    "y": "vu1HBeoTprSmYxnDmAGRnPfge80DA6IEYUmDBksjLXE"
+  },
+  "price": "price_1Uqn04FrNlGgfku0cohrU5nu"
 }

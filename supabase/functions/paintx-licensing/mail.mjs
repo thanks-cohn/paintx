@@ -1,5 +1,6 @@
-export function createMailer({ from, mailKey, mode }, transport = fetch) {
+export function createMailer({ from, mailKey, mode, approvedRecipient }, transport = fetch) {
   return async function send(to, code, id) {
+    if (mode === 'sandbox' && approvedRecipient && to.toLowerCase() !== approvedRecipient.toLowerCase()) throw Error('UNAPPROVED_RECIPIENT');
     const subject = (mode === 'sandbox' ? '[Sandbox] ' : '') + 'Your PaintX Unlimited license';
     const r = await transport('https://api.resend.com/emails', {
       method: 'POST',

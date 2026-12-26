@@ -50,8 +50,7 @@ const conf = {
   amount: 599,
   successUrl: checkoutReturn('SUCCESS_URL'),
   cancelUrl: checkoutReturn('CANCEL_URL'),
-  // Sales and public admission require a separately approved build.
-  enabled: false,
+  enabled: mode === 'sandbox' && Deno.env.get('PAINTX_V2_PRIVATE_CHECKOUT') === 'true',
   publicAdmission: false,
   hooks: [mode === 'sandbox'
     ? Deno.env.get('PAINTX_SANDBOX_STRIPE_WEBHOOK_SECRET')
@@ -74,12 +73,34 @@ async function stripe(path: string, form?: Record<string, string>, idem?: string
   need(r.ok);
   return r.json();
 }
-const send = createMailer({ from, mailKey, mode });
+const send = createMailer({ from, mailKey, mode, approvedRecipient: get('TEST_RECIPIENT') });
 const app = service(conf, (s: string, args: string[]) => sql.unsafe(s, args), stripe, send);
 Deno.serve(async (req) => {
   const path = new URL(req.url).pathname.split('/').pop();
   try {
+    if (req.method === 'GET' && (path === 'return' || path === 'cancel')) {
+      return new Response('Return to PaintX and choose Check license.', {
+        headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' },
+      });
+    }
     need(req.method === 'POST');
+    if (path === 'database-check') {
+      need(req.headers.get('authorization') === 'Bearer ' + worker);
+      const marker = crypto.randomUUID();
+      const rollback = new Error('rollback fixture');
+      try {
+        await sql.begin(async tx => {
+          await tx`insert into licensing.nonces(id) values (${marker})`;
+          throw rollback;
+        });
+      } catch (error) {
+        if (error !== rollback) throw error;
+      }
+      need(!(await sql`select id from licensing.nonces where id = ${marker}`).length);
+      await sql.begin(async tx => { await tx`insert into licensing.nonces(id) values (${marker})`; });
+      need((await sql`delete from licensing.nonces where id = ${marker} returning id`).length === 1);
+      return Response.json({ transactions: true });
+    }
     if (path === 'health') {
       need(req.headers.get('authorization') === 'Bearer ' + worker);
       return Response.json(await app.health());

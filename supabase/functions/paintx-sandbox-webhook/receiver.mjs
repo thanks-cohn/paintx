@@ -46,7 +46,7 @@ async function readBody(stream) {
 	return body;
 }
 
-export function createReceiver(secret, now = Date.now) {
+export function createReceiver(secret, now = Date.now, deliver = null) {
 	const key = /^whsec_\S+$/.test(secret ?? '')
 		? crypto.subtle.importKey(
 			'raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify'],
@@ -96,7 +96,7 @@ export function createReceiver(secret, now = Date.now) {
 			return new Response(null, { status: 400 });
 		}
 
-		// Qualification only. Acknowledgment never settles payments or grants entitlements.
+		if (deliver && eventTypes.has(event.type)) return deliver(body, header);
 		return Response.json({ result: eventTypes.has(event.type) ? 'verified' : 'ignored' });
 	};
 }
