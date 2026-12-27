@@ -16,7 +16,7 @@ with ZipFile(temporary, "w") as output:
         name = file.relative_to(source).as_posix()
         if file.is_symlink() or any(part.startswith(".") or part in {"node_modules", "tests"} for part in Path(name).parts):
             raise ValueError(name)
-        if file.suffix not in {".js", ".css", ".json", ".html", ".png", ".svg", ".ttf", ".txt"}:
+        if not (file.parent == source / "mascots" and file.suffix.lower() in {".webp", ".png", ".svg"}) and file.suffix not in {".js", ".css", ".json", ".html", ".png", ".svg", ".ttf", ".txt"}:
             raise ValueError(name)
         entry = ZipInfo(name)
         entry.external_attr = 0o100644 << 16

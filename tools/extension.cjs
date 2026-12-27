@@ -7,6 +7,7 @@ process.chdir(root);
 const out = path.join(root, process.env.PAINTX_FAST ? 'build/fast' : 'build/paintx');
 fs.rmSync(out, {recursive:true, force:true});
 fs.cpSync('extension', out, {recursive:true});
+require('./mascots.cjs')(out);
 for (const file of ['images/icons','images/logo.svg','MIT-LICENSE.txt']) {
 	fs.cpSync(file, path.join(out,file), {recursive:true});
 }

@@ -112,3 +112,5 @@ body.theme-dark[data-skin=floppy] {
 .dp-dialog output {overflow-wrap:anywhere;user-select:text}
 .dp-dialog :disabled,.px-actions :disabled {opacity:.65;cursor:wait}
 [data-skin] .px-actions [hidden] {display:none}
+#dp-mascot {position:fixed;left:2px;bottom:8px;pointer-events:none}
+#dp-mascot[hidden] {display:none}
