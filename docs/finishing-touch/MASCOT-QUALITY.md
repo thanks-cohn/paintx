@@ -1,3 +1,0 @@
-# Mascot quality follow-up
-
-Source-only correction after private candidate 08fd47c. Original seven PNG blobs retained. The mascot renderer now trims transparent margins on a bounded 512-pixel intermediate canvas, uses high-quality sampling, and retains a 2–4x backing resolution for Screen Glow while preserving the 60×82 CSS-pixel envelope and one-bit Floppy Days. CSS placement remains bottom-left. No licensing changes. This is not a rebuilt ZIP or qualification result. Rebuild using the existing toolchain, run mascot and installed skin regressions, inspect all seven characters on Windows at 100/125/150% scaling, and update the candidate ZIP/checksum/report only after verification. The existing ZIP remains the prior candidate.
