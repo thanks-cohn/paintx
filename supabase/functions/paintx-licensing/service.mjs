@@ -26,12 +26,13 @@ export const events = [
 ];
 const uuid = () => crypto.randomUUID();
 export function service(
-  { p, account, product, price, amount, enabled, certificate, key, hooks, keks, version, successUrl, cancelUrl, publicAdmission = false },
+  { p, account, product, price, amount, enabled, certificate, key, hooks, keks, version, successUrl, cancelUrl, publicAdmission = false, sandboxDeveloperAdmission = false },
   query,
   stripe,
   send,
 ) {
   const live = p.mode === 'live',
+    developer = p.mode === 'sandbox' && sandboxDeveloperAdmission === true,
     iss = p.issuer;
   const sessionId = (id) =>
     typeof id === 'string' && new RegExp('^cs_' + (live ? 'live' : 'test') + '_[a-zA-Z0-9]+$').test(id);
@@ -398,7 +399,14 @@ select o.*,j.cipher from job j join licensing.orders o using(id) where o.state='
     need(typeof email === 'string' && /^[^\s<>@,]+@[^\s<>@,]+$/.test(email));
     const code = await crypt(a.id, a.cipher, true);
     need(hex(await sha(utf8(code))) === a.recovery);
-    await send(email, code, 'paintx-' + p.mode + '-' + a.license);
+    try {
+      await send(email, code, 'paintx-' + p.mode + '-' + a.license);
+    } catch (error) {
+      if (live || error.message !== 'UNAPPROVED_RECIPIENT') throw error;
+      // A later webhook can set ready again. Keep the job unsent and ineligible.
+      await q("update licensing.mail set next_at='infinity' where id=$1", a.id);
+      return;
+    }
     await q('update licensing.mail set sent=true where id=$1', a.id);
   }
   async function call(packet) {
@@ -428,8 +436,13 @@ select o.*,j.cipher from job j join licensing.orders o using(id) where o.state='
       fp,
     );
     const publiclyAdmitted = live && publicAdmission === true;
-    need(allowed || publiclyAdmitted, 'DENIED');
-    if (publiclyAdmitted) {
+    // Enrollment is also the first step of recovery. It never authorizes a sale.
+    const recoveryRequest = p.mode === 'sandbox' && ['enroll', 'claim'].includes(b.action);
+    if (!recoveryRequest && !live) need(enabled === true, 'CLOSED');
+    need(allowed || publiclyAdmitted || developer || recoveryRequest, 'DENIED');
+    if (publiclyAdmitted || developer || recoveryRequest) {
+      const prefix = live ? '' : 'sb:';
+      const limited = live ? 'DENIED' : 'UNAVAILABLE';
       need(['enroll', 'quote', 'buy', 'claim'].includes(b.action));
       // Global budget first, then fingerprint budget; distinct action buckets protect recovery.
       const group = b.action === 'claim' ? 'claim' : 'checkout';
@@ -440,8 +453,8 @@ select o.*,j.cipher from job j join licensing.orders o using(id) where o.state='
            hits=case when public_budget.bucket=excluded.bucket then public_budget.hits+1 else 1 end
          where public_budget.bucket<excluded.bucket or
            (public_budget.bucket=excluded.bucket and public_budget.hits<120)
-         returning hits`, 'global:'+group);
-      need(global, 'DENIED');
+         returning hits`, prefix+'global:'+group);
+      need(global, limited);
       const individual = await one(
         `insert into licensing.public_budget(scope,bucket,hits)
          values ($1,date_trunc('minute',now()),1)
@@ -449,8 +462,8 @@ select o.*,j.cipher from job j join licensing.orders o using(id) where o.state='
            hits=case when public_budget.bucket=excluded.bucket then public_budget.hits+1 else 1 end
          where public_budget.bucket<excluded.bucket or
            (public_budget.bucket=excluded.bucket and public_budget.hits<12)
-         returning hits`, 'fp:'+group+':'+fp);
-      need(individual, 'DENIED');
+         returning hits`, prefix+'fp:'+group+':'+fp);
+      need(individual, limited);
     }
     need(
       await one('insert into licensing.nonces(id) values($1) on conflict do nothing returning id', b.request),
@@ -547,7 +560,11 @@ select o.*,j.cipher from job j join licensing.orders o using(id) where o.state='
       ),
     );
     await catalog();
-    return { mode: p.mode, privatePurchases: enabled, publicAdmission: live && publicAdmission === true, sequence: c.seq };
+    // Test RLS and the actual runtime upsert path without consuming a sale bucket.
+    const budgetReady = !live && !!(await one(`insert into licensing.public_budget(scope,bucket,hits)
+      values ('sb:health',now(),1) on conflict(scope) do update set bucket=excluded.bucket,hits=1
+      returning hits`));
+    return { mode: p.mode, sandboxDeveloperAdmission: developer, budgetReady, privatePurchases: enabled, publicAdmission: live && publicAdmission === true, sequence: c.seq };
   }
   return { call, webhook, drain, health };
 }

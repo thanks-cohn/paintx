@@ -51,6 +51,7 @@ const conf = {
   successUrl: checkoutReturn('SUCCESS_URL'),
   cancelUrl: checkoutReturn('CANCEL_URL'),
   enabled: mode === 'sandbox' && Deno.env.get('PAINTX_V2_PRIVATE_CHECKOUT') === 'true',
+  sandboxDeveloperAdmission: mode === 'sandbox' && Deno.env.get('PAINTX_V2_SANDBOX_DEVELOPER_ADMISSION') === 'true',
   publicAdmission: false,
   hooks: [mode === 'sandbox'
     ? Deno.env.get('PAINTX_SANDBOX_STRIPE_WEBHOOK_SECRET')

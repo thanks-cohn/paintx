@@ -45,7 +45,7 @@ const { service } = await import('../../supabase/functions/paintx-licensing/serv
 const closedService = service({
 	p, amount: 599, enabled: false, certificate, key: signer.privateKey,
 }, async sql => {
-	assert.match(sql, /licensing\.(origin|admission|nonces)/);
+	assert.match(sql, /licensing\.(origin|admission|nonces|public_budget)/);
 	return [{ deadline: now() + 600 }];
 }, async () => assert.fail('Closed checkout queried Stripe'),
 async () => assert.fail('Closed checkout sent email'));
@@ -93,3 +93,71 @@ for(const transition of ['zero','disputed']){
 		error=>error.message==='REVOKED' && error.transition===transition);
 }
 console.log('Signed revocation and dispute responses rejected');
+
+// The same signed enrollment precedes purchases and recovery in the packaged client.
+const fixturePrice = 'price_fixture';
+const fixtureProduct = 'prod_fixture';
+const fixtureCode = 'PDX-' + 'A'.repeat(43);
+async function admissionFixture({ developer, enabled, listed, mode = 'sandbox', limit, storageError }) {
+	const profile = { ...p, mode };
+	const cert = await seal({ ...certificate.body, kid: mode+'-es256-v1', env: mode }, root.privateKey);
+	const seen = new Set();
+	let stripeCalls = 0;
+	const app = service({
+		p: profile, key: signer.privateKey, certificate: cert, enabled,
+		sandboxDeveloperAdmission: developer, account: 'fixture', price: fixturePrice,
+		product: fixtureProduct, amount: 599,
+	}, async (sql, args) => {
+		if (sql.includes('licensing.admission')) return listed ? [{ deadline: now()+60 }] : [];
+		if (sql.includes('public_budget')) {
+			assert.ok(args[0].startsWith('sb:') && args[0].length <= 64);
+			if (storageError) throw Error('storage');
+			if (args[0].includes(limit)) return [];
+		}
+		if (sql.includes('nonces')) {
+			if (seen.has(args[0])) return [];
+			seen.add(args[0]);
+		}
+		if (sql.includes('orders')) return [{ state: 'expired', fp: claims.cnf }];
+		return [{}];
+	}, async path => {
+		stripeCalls++;
+		return {
+			account: { id: 'fixture' }, balance: { livemode: false },
+			['prices/'+fixturePrice]: { id: fixturePrice, active: true, livemode: false,
+				product: fixtureProduct, currency: 'usd', type: 'one_time', unit_amount: 599, billing_scheme: 'per_unit' },
+			['products/'+fixtureProduct]: { id: fixtureProduct, active: true, livemode: false },
+		}[path];
+	});
+	const call = async action => app.call(await seal({
+		...(await request(action)).body, env: mode, code: action === 'claim' ? fixtureCode : undefined,
+	}, installation.privateKey));
+	return { app, call, seen, stripeCalls: () => stripeCalls };
+}
+for (const developer of [true, false]) {
+	for (const enabled of [true, false]) {
+		for (const listed of [true, false]) {
+			const f = await admissionFixture({ developer, enabled, listed });
+			await f.call('enroll');
+			assert.equal((await f.call('claim')).reply.body.expired, true);
+			if (enabled && (developer || listed)) {
+				const packet = await request('quote');
+				assert.equal((await f.app.call(packet)).reply.body.amount, 599);
+				await assert.rejects(f.app.call(packet), /INVALID/);
+			} else {
+				for (const action of ['quote','buy'])
+					await assert.rejects(f.call(action), enabled ? /DENIED/ : /CLOSED/);
+				assert.equal(f.stripeCalls(), 0);
+			}
+		}
+	}
+}
+for (const options of [{limit:'global:'},{limit:'fp:'},{storageError:true}]) {
+	const f = await admissionFixture({ developer:true, enabled:true, ...options });
+	for (const action of ['enroll','claim','quote','buy'])
+		await assert.rejects(f.call(action), options.storageError ? /storage/ : /UNAVAILABLE/);
+	assert.equal(f.seen.size + f.stripeCalls(), 0);
+}
+const liveFixture = await admissionFixture({ developer:true, enabled:true, mode:'live' });
+await assert.rejects(liveFixture.call('quote'), /DENIED/);
+console.log('Admission matrix, expired recovery, replay, budget failure and live isolation passed');
