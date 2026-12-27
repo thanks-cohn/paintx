@@ -1,3 +1,3 @@
-# DearPaint mascot pool
+# DearPaint mascot pools
 
-Upload owner-approved transparent PNG or WebP mascot artwork here. SVG is also supported subject to safe local rendering. Use unique descriptive filenames, e.g. pixel-cat.png. All skins share this pool. Codex will build the asset manifest and apply non-destructive skin-specific treatments. No artwork has been supplied yet.
+Each skin has its own independent mascot pool in assets/mascots/. Use filenames floppy-001.png, screen-001.png, chalk-001.png, kawaii-001.png (PNG/WebP/SVG supported with safe local rendering). Match prefix to skin; never borrow from another pool. Randomly select from the active skin's pool on launch and skin switch; no timed rotation. Only Floppy Days applies non-destructive 1-bit Macintosh dithering, optionally ASCII-style if legible. All other skins display original images unchanged. Preserve alpha and aspect ratio, use local packaged manifest, hide gracefully for empty pools or insufficient space, never affect editing canvas or controls. Test all pools, switching, missing assets and empty pools. Owner supplies artwork; no invented placeholders.
