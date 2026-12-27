@@ -108,3 +108,7 @@ body.theme-dark[data-skin=floppy] {
 	body[data-skin] .wrapper {top:114px}
 	body[data-skin] .px-actions {left:4px;flex-wrap:wrap;justify-content:center}
 }
+.dp-notice:not(:empty) {position:fixed;z-index:105;top:90px;right:12px;max-width:min(330px,85vw);padding:12px;background:var(--section-background-color);color:var(--text-color);border:1px solid var(--focus);border-radius:var(--radius);font:14px/1.45 system-ui;pointer-events:none}
+.dp-dialog output {overflow-wrap:anywhere;user-select:text}
+.dp-dialog :disabled,.px-actions :disabled {opacity:.65;cursor:wait}
+[data-skin] .px-actions [hidden] {display:none}

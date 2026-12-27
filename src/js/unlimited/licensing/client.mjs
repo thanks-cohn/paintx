@@ -158,7 +158,7 @@ async function run(p, action, arg) {
         k.next = 0;
         delete k.recoveryCode;
         await db.write(k);
-        return { verified: false, error: 'Unpaid checkout expired. Unlock Unlimited to start again.' };
+        return { verified: false, error: 'Unpaid checkout expired. Unlock DearPaint+ to start again.' };
       }
       const issued = await authorized(p, result, k);
       need(issued.recovery_hash === hex(await sha(utf8(code))));
