@@ -1,4 +1,4 @@
-> **Deferred by owner:** The four-skin rollout below is retained for a future milestone. Do not execute it now. The active simplified milestone is on finishing-touch in FINISHING-TOUCH-CODEX-REQUEST.md: Screen Glow only, direct Stripe checkout, generic mascots only, regression testing. Do not merge this branch wholesale.
+> **Current owner decision:** First milestone on finishing-touch is Screen Glow and Floppy Days only. Skin-specific mascot pool takes priority; generic is fallback only when no usable skin-specific images exist. This supersedes earlier union selection rules. Other skins remain deferred. Upload all assets here on paintx-polish; selectively transfer approved assets to finishing-touch.
 
 # DearPaint — Codex skin integration work order
 
