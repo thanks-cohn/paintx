@@ -13,7 +13,7 @@ for (const file of ['images/icons','images/logo.svg','MIT-LICENSE.txt']) {
 const body = fs.readFileSync('index.html','utf8').split('<div class="wrapper">')[1];
 if (!body) throw Error('Missing editor');
 fs.writeFileSync(path.join(out,'index.html'), `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>PaintX</title>
+<html lang="en"><head><meta charset="utf-8"><title>DearPaint</title><script defer src="skins.js"></script>
 <link rel="icon" href="paintx-32.png">
 <link rel="stylesheet" href="paintx.css">
 <script src="start.js"></script><script src="dist/bundle.js"></script>

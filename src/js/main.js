@@ -38,7 +38,7 @@ window.miniPaint = app.Embed;
 
 window.addEventListener('load', async function (e) {
 	if (config.PAINTX && !await window.localFonts) {
-		document.body.textContent = 'PaintX could not load local fonts. Check the extracted fonts folder.';
+		document.body.textContent = 'DearPaint could not load local fonts. Check the extracted fonts folder.';
 		return;
 	}
 	if (config.PAINTX) {

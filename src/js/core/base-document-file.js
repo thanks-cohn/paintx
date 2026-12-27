@@ -151,7 +151,7 @@ class Base_document_file_class {
 			if (this.saving) return;
 			this.saving = true;
 			try {
-				const file = this.create_file('PaintX.json');
+				const file = this.create_file('DearPaint.json');
 				const { blob } = await this.encode(file);
 				filesaver.saveAs(blob, file.name);
 				alertify.message('Project download requested. Check your downloads before closing.');

@@ -47,3 +47,64 @@ dialog.px-batch { margin:auto; width:min(620px,92vw); max-height:88vh; padding:2
 .px-batch :disabled { opacity:.6; }
 .px-batch a { color:#8cedd5; overflow-wrap:anywhere; }
 .px-batch img { display:block; max-width:100%; max-height:180px; }
+
+body.theme-dark[data-skin] {
+	--background:#202020; --menu-background-color:#191919; --section-background-color:#292929;
+	--area-background-color:#343434; --header-background-color:#383838; --border-color:#454545;
+	--text-color:#eee; --background-color-active:#245a87; --accent:#b9e4d4; --accent-ink:#173c32;
+	--radius:4px; --focus:#60a5fa;
+}
+body.theme-dark[data-skin=floppy] {
+	color-scheme:light; font:600 12px/1.25 Geneva,Tahoma,Arial,sans-serif;
+	--background:#c5c7c6; --menu-background-color:#fdfdf9; --section-background-color:#e8e9e5;
+	--area-background-color:#fffefa; --header-background-color:#fdfdf9; --border-color:#202422;
+	--text-color:#161917; --text-color-muted:#505653; --background-color-active:#b8d9e5;
+	--accent:#b8d9e5; --accent-ink:#161917; --radius:0; --focus:#185e88;
+	--block-background-color:#e8e9e5; --background-color-hover:#d2e5ed; --button-background-color:#fffefa;
+	--button-background-color-hover:#d2e5ed; --button-background-color-active:#b8d9e5;
+	--button-text-color-active:#161917; --button-toggle-background-color:#ddd;
+	--input-background-color:#fff; --input-background-color-hover:#fff; --input-text-color:#161917;
+	--input-border-color:#505653; --input-group-border-color:#505653; --input-border-color-active:#185e88;
+	--menu-icons-filter:none; --menu-icons-filter-active:none; --menu-text-color:#161917;
+	--menu-dropdown-background-color:#fffefa; --menu-dropdown-text-color:#161917;
+	--menu-dropdown-text-muted-color:#505653; --text-color-active:#161917;
+	--ruler-background-color:#e8e9e5; --ruler-color:#161917; --mobile-menu-toggle-filter:none;
+}
+[data-skin] #main_menu .menu_bar {background:var(--menu-background-color)}
+[data-skin] .logo {width:110px; color:var(--text-color); white-space:nowrap}
+.menuEmblem {vertical-align:middle; margin-right:5px}
+[data-skin=screen] .menuEmblem {display:none}
+[data-skin] :focus-visible {outline:2px solid var(--focus)}
+[data-skin] :is(.px-actions button,.px-commands button,#tools_container > button,.dp-dialog button,.dp-dialog input) {
+	color:var(--text-color);background:var(--area-background-color);border:1px solid var(--border-color);
+	border-radius:var(--radius);cursor:pointer;font:600 12px system-ui;padding:4px 8px;
+}
+[data-skin] #tools_container .item {border-radius:var(--radius)}
+[data-skin] #tools_container .item.active {background:var(--background-color-active)}
+[data-skin] .px-actions {align-items:center}
+[data-skin] .px-actions :is(#dp-buy,button:last-child) {background:var(--accent);color:var(--accent-ink)}
+[data-skin] :is(.px-actions,.dp-dialog,.px-commands) button:hover {background:var(--background-color-active);color:var(--text-color-active)}
+#dp-skins {display:flex;align-items:center;gap:5px}
+[data-skin] :is(.dp-dialog,dialog.px-batch,.px-commands) {background:var(--section-background-color);color:var(--text-color);border:1px solid var(--border-color);border-radius:var(--radius)}
+.dp-dialog {margin:auto;padding:22px;width:min(370px,90vw);max-height:90vh;overflow:auto;font:14px/1.5 system-ui;box-shadow:0 12px 40px #0005}
+.dp-dialog::backdrop {background:#0007}
+.dp-dialog h2 {font:650 19px system-ui;margin:0 0 12px}
+.dp-dialog :is(button,input,summary) {margin:6px 0;padding:8px;cursor:pointer}
+.dp-dialog [data-choice],.dp-dialog input {width:100%;text-align:left}
+.dp-dialog [aria-pressed=true]::after {content:'✓';float:right}
+.dp-dialog [hidden] {display:none}
+[data-skin=floppy] :is(.dp-dialog,.px-actions button) {box-shadow:1px 1px #202422}
+[data-skin=floppy] .px-batch :is(input,button,select,h2) {color:#161917;background:#fffefa}
+@media(max-width:1000px){
+	body[data-skin] .wrapper {top:64px}
+	body[data-skin] .px-actions {top:32px;right:6px}
+	body[data-skin] .px-actions button {padding-inline:5px}
+}
+@media(max-width:700px){
+	body[data-skin] .wrapper {top:84px}
+	body[data-skin] .px-actions {top:52px}
+}
+@media(max-width:430px){
+	body[data-skin] .wrapper {top:114px}
+	body[data-skin] .px-actions {left:4px;flex-wrap:wrap;justify-content:center}
+}

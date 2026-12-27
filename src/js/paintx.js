@@ -68,7 +68,7 @@ function context_actions() {
 }
 
 export function setup_paintx() {
-	document.querySelector('.logo').textContent = 'PaintX';
+	document.querySelector('.logo').textContent = 'DearPaint';
 	const quick = document.createElement('div');
 	quick.className = 'px-actions';
 	for (const [name, target] of [['Undo','edit/undo.undo'], ['Redo','edit/redo.redo'], ['Export','file/save.export']]) {

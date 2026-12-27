@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "PaintX",
+  "name": "DearPaint",
   "description": "Edit local images in independent tabs. Based on miniPaint.",
   "version": "0.2.0",
   "version_name": "0.2.0 Licensing candidate",
   "action": {
-    "default_title": "Open PaintX",
+    "default_title": "Open DearPaint",
     "default_icon": {
       "16": "paintx-16.png",
       "32": "paintx-32.png",

@@ -1182,6 +1182,6 @@ export function configurePaintXMenu() {
 		if (commands.length) children.push({name, children: commands.map(id => items.get(id))});
 	}
 	menuDefinition.splice(0, menuDefinition.length, ...localMenu);
-	if (children.length) menuDefinition.push({name: 'Unlimited', children});
+	if (children.length) menuDefinition.push({name: 'DearPaint+', children});
 }
 export default menuDefinition;

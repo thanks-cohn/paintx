@@ -321,7 +321,7 @@ class File_open_class {
 				if (!app.DocumentFile.confirm_replacement()) return;
 				await this.load_json(data, app.DocumentFile.create_file(file.name));
 			} catch {
-				alertify.error('Unsupported or damaged PaintX project.');
+				alertify.error('Unsupported or damaged DearPaint project.');
 			}
 		};
 		picker.click();
