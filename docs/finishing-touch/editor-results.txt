@@ -1,0 +1,65 @@
+1920 1080 0.8 { width: 2400, height: 1350, obscured: [], overflow: false }
+1280 720 1 { width: 1280, height: 720, obscured: [], overflow: false }
+1024 768 1.25 { width: 819, height: 614, obscured: [], overflow: false }
+800 600 1.5 { width: 533, height: 400, obscured: [], overflow: false }
+Image resize and rotation handles passed
+Text selection and handles passed
+Font, color, direct switch, stacking, undo/redo and four turns passed
+Draw, crop and history passed
+PNG {
+  size: [ 440, 280 ],
+  yellow: 754,
+  transparent: 28290,
+  white: 32,
+  teal: 89120,
+  dirty: true
+}
+JPG {
+  size: [ 440, 280 ],
+  yellow: 543,
+  transparent: 0,
+  white: 27052,
+  teal: 87712,
+  dirty: true
+}
+WEBP {
+  size: [ 440, 280 ],
+  yellow: 560,
+  transparent: 28290,
+  white: 0,
+  teal: 88518,
+  dirty: true
+}
+Project download, cancel, independent tab and reopen passed
+Offline MV3  import, pointer move, undo, text and PNG passed
+Malformed import and 1920×1080 document turns verified
+Escape, selection context, denied cut, delete, undo and deselect passed
+JPEG and WebP imports passed
+Lock, visibility, horizontal and vertical flips passed
+Layer resize, document resize and canvas size passed
+Brightness and contrast changed pixels and reverted
+Color picker, fill and eraser passed
+Duplicate, deletion, last-layer placeholder and undo passed
+Shape on new history branch passed
+Synthetic local drop, ellipse, browser cut, undo and paste passed
+image/adjust.levels cancel preserved pixels
+image/adjust.curves cancel preserved pixels
+image/vibrance.vibrance cancel preserved pixels
+effects/common/blur.blur cancel preserved pixels
+effects/common/sepia.sepia cancel preserved pixels
+effects/sharpen.sharpen cancel preserved pixels
+drop_shadow apply, export and undo passed
+outer_glow apply, export and undo passed
+stroke apply, export and undo passed
+gradient_overlay apply, export and undo passed
+color_overlay apply, export and undo passed
+Reopened mask, style, five adjustment layers and identical composite PNG
+remove spot repaired, reference pixel unchanged, undo and redo passed
+heal spot repaired, reference pixel unchanged, undo and redo passed
+clone spot repaired, reference pixel unchanged, undo and redo passed
+Tool switches, wand pixels, mask history, serialization, grouping and JS Lanczos passed
+1 files 81 ms 11435519 heap bytes
+10 files 258 ms 10653713 heap bytes
+100 files 1891 ms 11462943 heap bytes
+Recipe roundtrip, atomic invalid import, logo, JPEG Fill and WebP Exact downloads passed
+Batch conversion, partial failure, cancellation and document isolation passed
