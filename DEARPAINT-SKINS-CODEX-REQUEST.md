@@ -1,3 +1,5 @@
+> **Deferred by owner:** The four-skin rollout below is retained for a future milestone. Do not execute it now. The active simplified milestone is on finishing-touch in FINISHING-TOUCH-CODEX-REQUEST.md: Screen Glow only, direct Stripe checkout, generic mascots only, regression testing. Do not merge this branch wholesale.
+
 # DearPaint — Codex skin integration work order
 
 Target branch: paintx-polish. Baseline before reference transfer: ff1dc70f615b818ca87a1b6c228dd29b367b360d.
