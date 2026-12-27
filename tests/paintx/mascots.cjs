@@ -4,16 +4,16 @@ const vm=require('node:vm');
 const script=fs.readFileSync('extension/skins.js','utf8');
 async function run(files,skin='screen',rapid=false){
 	const seen=[],data=new Uint8ClampedArray([120,30,170,119]);
-	const canvas={dataset:{},setAttribute(){},getContext:()=>({
+	const canvas={dataset:{},style:{},setAttribute(){},getContext:()=>({
 		drawImage(){},getImageData:()=>({data}),putImageData(){},
 	})};
 	let redraw;
 	const body={dataset:{},append(){}};
 	const env={
-		document:{body,dispatchEvent(){},createElement:()=>canvas,
+		document:{body,dispatchEvent(){},createElement:()=>{ if (!canvas.created) { canvas.created=true; return canvas; } return {getContext:()=>({drawImage(){},getImageData:()=>({data:new Uint8ClampedArray(200*100*4).fill(255)})})}; },
 			addEventListener:(_,fn)=>{redraw=fn;},
 			querySelector:()=>({getBoundingClientRect:()=>({bottom:300})})},
-		window:{addEventListener(){}},innerWidth:900,innerHeight:750,
+		window:{addEventListener(){},devicePixelRatio:2},innerWidth:900,innerHeight:750,
 		Event,MutationObserver:class{observe(){}},ResizeObserver:class{observe(){}},
 		localStorage:{getItem:()=>skin,setItem(){throw Error('Storage denied');}},
 		fetch:async()=>({json:()=>files}),
@@ -31,7 +31,10 @@ async function run(files,skin='screen',rapid=false){
 	};
 	vm.runInNewContext(script,env);
 	await new Promise(resolve=>setImmediate(resolve));
-	if(!canvas.hidden)assert.deepEqual([canvas.width,canvas.height],[60,30]);
+	if(!canvas.hidden){
+		assert.deepEqual([canvas.style.width,canvas.style.height],['60px','30px']);
+		assert.deepEqual([canvas.width,canvas.height],canvas.dataset.ready==='floppy'?[60,30]:[120,60]);
+	}
 	assert.equal(data[3],119);
 	return {seen,canvas,data};
 }
