@@ -36,12 +36,33 @@ const evidence=process.argv[3];
 			history:State.action_history?.length,selection:AppConfig.selection,
 		}));
 		const before=await snapshot();
+		const names=await page.evaluate(async()=>{
+			const files=await (await fetch('mascots/manifest.json')).json();
+			for(const name of files){
+				const img=new Image();
+				img.src='mascots/'+name;
+				await img.decode();
+			}
+			return files;
+		});
+		expect(names).toEqual(['generic-05.png',...Array.from({length:6},(_,i)=>'generic-'+(i+1)+'.png')]);
+		const remote=[];
+		page.on('request',r=>{if(/^https?:/.test(r.url()))remote.push(r.resourceType());});
 		for(const skin of ['floppy','screen','floppy']){
 			await choose(skin);
-			await page.waitForTimeout(350);
+			await page.waitForSelector('#dp-mascot[data-ready='+skin+']');
+			const colored=await page.evaluate(()=>{
+				const c=document.querySelector('#dp-mascot');
+				const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+				for(let i=0;i<d.length;i+=4)if(d[i+3]&&(d[i]!==d[i+1]||d[i]!==d[i+2]||![0,255].includes(d[i])))return true;
+				return false;
+			});
+			expect(colored).toBe(skin==='screen');
 			expect(await snapshot()).toEqual(before);
 			if(evidence)await page.screenshot({path:evidence+'/'+skin+'.png'});
 		}
+		expect(remote).toEqual([]);
+		expect(await page.locator('#dp-skins').count()).toBe(1);
 		await page.reload();
 		await page.waitForSelector('#dp-skins');
 		await expect(page.locator('body')).toHaveAttribute('data-skin','floppy');
@@ -49,6 +70,11 @@ const evidence=process.argv[3];
 		await page.reload();
 		await page.waitForSelector('#dp-skins');
 		await expect(page.locator('body')).toHaveAttribute('data-skin','screen');
+		await context.setOffline(true);
+		await page.click('#dp-buy');
+		await expect(page.locator('.dp-notice')).toContainText('unavailable');
+		await expect(page.locator('#dp-buy')).toBeEnabled();
+		await expect(page.locator('#lasso')).not.toBeVisible();
 		if(evidence){
 			await page.click('#dp-license');
 			await page.screenshot({path:evidence+'/license.png'});

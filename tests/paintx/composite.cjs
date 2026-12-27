@@ -45,14 +45,35 @@ module.exports = async function composite({page,menu}) {
 	}
 	const rendered = await output();
 	const project = await page.evaluate(()=>FileSave.export_as_json());
-	const other = await page.context().newPage();
-	await other.goto(page.url());
-	await other.waitForFunction(()=>window.Layers && !AppConfig.need_render);
-	const [picker] = await Promise.all([other.waitForEvent('filechooser'),other.evaluate(()=>window.FileOpen.project())]);
-	await picker.setFiles({name:'layers.json',mimeType:'application/json',buffer:Buffer.from(project)});
-	await other.waitForFunction(()=>AppConfig.layers.length===6 && !AppConfig.background_tasks && !AppConfig.need_render);
-	expect(await other.evaluate(()=>AppConfig.layers.some(l=>l.mask && l.styles?.color_overlay))).toBe(true);
-	expect(await other.evaluate(()=>FileSave.build_save_canvas('PNG','All').canvas.toDataURL())===rendered).toBe(true);
-	console.log('Reopened mask, style, five adjustment layers and identical composite PNG');
-	await other.close();
+	if (process.env.DP_FREE_REOPEN) {
+		for (const skin of ['floppy','screen','floppy']) {
+			await page.click('#dp-skins');
+			await page.click('[data-choice='+skin+']');
+			await idle();
+			expect(await output()===rendered).toBe(true);
+			expect(await page.evaluate(()=>FileSave.export_as_json())===project).toBe(true);
+		}
+	}
+	const dir = process.env.DP_FREE_REOPEN;
+	const context = dir ? await require('@playwright/test').chromium.launchPersistentContext('', {
+		channel:'chromium',headless:true,ignoreDefaultArgs:['--disable-extensions'],
+		args:['--load-extension='+dir,'--disable-extensions-except='+dir],
+	}) : page.context();
+	if (dir) await context.setOffline(true);
+	try {
+		const other = await context.newPage();
+		await other.goto(page.url());
+		await other.waitForFunction(()=>window.Layers && !AppConfig.need_render);
+		if (dir) {
+			await other.waitForSelector('#dp-buy');
+			expect(await other.locator('#lasso').isVisible()).toBe(false);
+		}
+		const [picker] = await Promise.all([other.waitForEvent('filechooser'),other.evaluate(()=>window.FileOpen.project())]);
+		await picker.setFiles({name:'layers.json',mimeType:'application/json',buffer:Buffer.from(project)});
+		await other.waitForFunction(()=>AppConfig.layers.length===6 && !AppConfig.background_tasks && !AppConfig.need_render);
+		expect(await other.evaluate(()=>AppConfig.layers.some(l=>l.mask && l.styles?.color_overlay))).toBe(true);
+		expect(await other.evaluate(()=>FileSave.build_save_canvas('PNG','All').canvas.toDataURL())===rendered).toBe(true);
+		console.log('Reopened mask, style, five adjustment layers and identical composite PNG');
+		await other.close();
+	} finally { if (dir) await context.close(); }
 };
