@@ -117,7 +117,10 @@ export function mountLicensing() {
 			render(result);
 		} catch (error) {
 			await loadVerifiedLease();
-			announce(message(error));
+			const needsAdmission = action === 'buy' && licensingProfile?.mode === 'sandbox' && error.message === 'DENIED';
+			announce(needsAdmission
+				? 'This installation is not approved for the sandbox. To request access, choose Restore purchase → Advanced support → Show installation ID → Copy. Share only the ID privately with the sandbox operator.'
+				: message(error));
 		} finally {
 			busy = false;
 			buy.disabled = manage.disabled = false;

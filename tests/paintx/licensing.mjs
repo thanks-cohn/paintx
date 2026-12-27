@@ -77,3 +77,19 @@ await navigator.locks.request('paintx-checkout', async () => {
 	await assert.rejects(openCheckout(true, resumeCheckout), /BUSY/);
 });
 console.log('Pending checkout resume, price mismatch and concurrent checkout checks passed');
+
+// Exercise signed terminal transitions without touching an actual license.
+const {rpc}=await import('../../src/js/unlimited/licensing/client.mjs');
+for(const transition of ['zero','disputed']){
+	const transport=async (_,options)=>{
+		const packet=JSON.parse(options.body);
+		const reply=await seal({
+			kind:'reply',request:packet.body.request,fp:claims.cnf,iss:p.issuer,env:p.mode,
+			until:now()+60,license:claims.license,transition,checkedAt:now(),
+		},signer.privateKey);
+		return Response.json({certificate,reply});
+	};
+	await assert.rejects(rpc(p,{...installation,saved},'claim',undefined,undefined,transport),
+		error=>error.message==='REVOKED' && error.transition===transition);
+}
+console.log('Signed revocation and dispute responses rejected');
