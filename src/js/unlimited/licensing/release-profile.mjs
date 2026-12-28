@@ -6,7 +6,7 @@ function configuredProfile() {
 	if (!trust.root) return null;
 	need(/^price_[A-Za-z0-9]+$/.test(trust.price));
 	need(!Object.hasOwn(trust.root, 'd'));
-	return { ...profile('sandbox', 'symmutvipaafyreltxuq', trust.root), price: trust.price };
+	return { ...profile('sandbox', 'symmutvipaafyreltxuq', trust.root), price: trust.price, previousPrice: trust.previousPrice, candidate: true };
 }
 
 export const licensingProfile = configuredProfile();

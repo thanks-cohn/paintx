@@ -21,7 +21,7 @@ export function mountLicensing() {
 	const actions = document.querySelector('.px-actions');
 	const buy = document.createElement('button');
 	buy.id = 'dp-buy';
-	buy.title = 'DearPaint+ · USD $5.99 one-time purchase';
+	buy.title = 'DearPaint+ · USD $2.99 one-time purchase';
 	const manage = document.createElement('button');
 	manage.id = 'dp-license';
 	manage.setAttribute('aria-haspopup', 'dialog');
@@ -70,7 +70,7 @@ export function mountLicensing() {
 		if (state && !state.unavailable) pending = !!state.pending;
 		const paid = hasVerifiedLease();
 		buy.hidden = paid;
-		buy.textContent = pending ? 'Resume checkout' : 'DearPaint+ $5.99';
+		buy.textContent = pending ? 'Resume checkout' : 'DearPaint+ $2.99';
 		manage.textContent = paid ? 'Manage license' : 'Restore purchase';
 		dialog.querySelector('h2').textContent = paid ? 'DearPaint+' : 'Restore purchase';
 		dialog.querySelector('section').hidden = paid;

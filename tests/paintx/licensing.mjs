@@ -43,7 +43,7 @@ console.log('Installation-bound leases, expiry, cross-product rejection and Chec
 
 const { service } = await import('../../supabase/functions/paintx-licensing/service.mjs');
 const closedService = service({
-	p, amount: 599, enabled: false, certificate, key: signer.privateKey,
+	p, amount: 299, enabled: false, certificate, key: signer.privateKey,
 }, async sql => {
 	assert.match(sql, /licensing\.(origin|admission|nonces|public_budget)/);
 	return [{ deadline: now() + 600 }];
@@ -66,7 +66,7 @@ const calls = [];
 const resumeCheckout = async (action, arg) => {
 	calls.push(action);
 	assert.equal(arg.resume, true);
-	return { amount: 599, currency: 'usd', resume: true };
+	return { amount: 299, currency: 'usd', resume: true };
 };
 await openCheckout(true, resumeCheckout);
 assert.deepEqual(calls, ['quote', 'buy']);
@@ -98,7 +98,7 @@ console.log('Signed revocation and dispute responses rejected');
 const fixturePrice = 'price_fixture';
 const fixtureProduct = 'prod_fixture';
 const fixtureCode = 'PDX-' + 'A'.repeat(43);
-async function admissionFixture({ developer, enabled, listed, mode = 'sandbox', limit, storageError }) {
+async function admissionFixture({ developer, enabled, listed, mode = 'sandbox', limit, storageError, override }) {
 	const profile = { ...p, mode };
 	const cert = await seal({ ...certificate.body, kid: mode+'-es256-v1', env: mode }, root.privateKey);
 	const seen = new Set();
@@ -106,7 +106,7 @@ async function admissionFixture({ developer, enabled, listed, mode = 'sandbox', 
 	const app = service({
 		p: profile, key: signer.privateKey, certificate: cert, enabled,
 		sandboxDeveloperAdmission: developer, account: 'fixture', price: fixturePrice,
-		product: fixtureProduct, amount: 599,
+		product: fixtureProduct, amount: 299,
 	}, async (sql, args) => {
 		if (sql.includes('licensing.admission')) return listed ? [{ deadline: now()+60 }] : [];
 		if (sql.includes('public_budget')) {
@@ -125,7 +125,7 @@ async function admissionFixture({ developer, enabled, listed, mode = 'sandbox', 
 		return {
 			account: { id: 'fixture' }, balance: { livemode: false },
 			['prices/'+fixturePrice]: { id: fixturePrice, active: true, livemode: false,
-				product: fixtureProduct, currency: 'usd', type: 'one_time', unit_amount: 599, billing_scheme: 'per_unit' },
+				product: fixtureProduct, currency: 'usd', type: 'one_time', unit_amount: 299, billing_scheme: "per_unit", ...override },
 			['products/'+fixtureProduct]: { id: fixtureProduct, active: true, livemode: false },
 		}[path];
 	});
@@ -142,7 +142,7 @@ for (const developer of [true, false]) {
 			assert.equal((await f.call('claim')).reply.body.expired, true);
 			if (enabled && (developer || listed)) {
 				const packet = await request('quote');
-				assert.equal((await f.app.call(packet)).reply.body.amount, 599);
+				assert.equal((await f.app.call(packet)).reply.body.amount, 299);
 				await assert.rejects(f.app.call(packet), /INVALID/);
 			} else {
 				for (const action of ['quote','buy'])
@@ -161,3 +161,14 @@ for (const options of [{limit:'global:'},{limit:'fp:'},{storageError:true}]) {
 const liveFixture = await admissionFixture({ developer:true, enabled:true, mode:'live' });
 await assert.rejects(liveFixture.call('quote'), /DENIED/);
 console.log('Admission matrix, expired recovery, replay, budget failure and live isolation passed');
+for (const override of [{id:'price_wrong'}, {unit_amount:599}, {currency:'eur'}, {livemode:true}, {type:'recurring'}]) {
+	const f = await admissionFixture({developer:true, enabled:true, override});
+	await assert.rejects(f.call('quote'), /INVALID/);
+}
+console.log('Incorrect catalog ID, amount, currency, mode and cadence rejected');
+const { licensingProfile } = await import('../../src/js/unlimited/licensing/release-profile.mjs');
+const previous = { price: licensingProfile.previousPrice, amount: 599, currency: 'usd' };
+await openCheckout(true, async () => ({...previous, resume:true}));
+await assert.rejects(openCheckout(false, async () => ({...previous, resume:false})), /REQUOTE/);
+await assert.rejects(openCheckout(true, async () => ({...previous, price:licensingProfile.price, resume:true})), /REQUOTE/);
+console.log('Previous sandbox price limited to matched resumes');

@@ -37,7 +37,7 @@ for (const email of ['other@example.invalid', args[0]]) {
 	const encrypted = await crypto.subtle.encrypt({
 		name: 'AES-GCM', iv, additionalData: utf8(JSON.stringify([p.issuer,p.mode,account,id,'v1'])),
 	}, key, utf8(args[1]));
-	jobs.push({ id, email, issuer:p.issuer, amount:599, session:'cs_test_fixture',
+	jobs.push({ id, email, issuer:p.issuer, amount:299, session:'cs_test_fixture',
 		price:'price_fixture', license:crypto.randomUUID(), recovery:hex(await sha(utf8(args[1]))),
 		cipher:'v1.'+b64(iv)+'.'+b64(encrypted) });
 }
@@ -57,15 +57,15 @@ const worker = service({ p, account, product:'prod_fixture', keks:{v1:b64(raw)} 
 		if (path === 'account') return { id:account };
 		if (path === 'balance') return common;
 		if (path.includes('line_items')) return { has_more:false, data:[{
-			...common, amount_total:599, quantity:1, price:{id:job.price, product:'prod_fixture',livemode:false},
+			...common, amount_total:299, quantity:1, price:{id:job.price, product:'prod_fixture',livemode:false},
 		}] };
 		if (path.startsWith('payment_intents/')) return {
-			...common, id:'pi_fixture', status:'succeeded', amount_received:599,
-			latest_charge:{...common, payment_intent:'pi_fixture', paid:true, amount:599,
+			...common, id:'pi_fixture', status:'succeeded', amount_received:299,
+			latest_charge:{...common, payment_intent:'pi_fixture', paid:true, amount:299,
 				refunded:false, amount_refunded:0, disputed:false},
 		};
 		return { ...common, id:job.session, client_reference_id:job.id, mode:'payment',
-			payment_status:'paid', status:'complete', amount_total:599, payment_intent:'pi_fixture',
+			payment_status:'paid', status:'complete', amount_total:299, payment_intent:'pi_fixture',
 			customer_details:{email:job.email} };
 	}, send);
 await worker.drain();

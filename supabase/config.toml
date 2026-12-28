@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.paintx-sandbox-webhook]
 verify_jwt = false
+
+[functions.paintx-sandbox-299]
+verify_jwt = false

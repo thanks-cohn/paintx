@@ -40,3 +40,20 @@ assert.equal((await receive(request('x'.repeat(1024 * 1024 + 1)))).status, 413);
 assert.equal((await receive(new Request('https://example.test/webhook'))).status, 405);
 assert.equal((await createReceiver()(request(payload))).status, 503);
 console.log('Sandbox webhook checks passed');
+
+// A correctly signed retry of a completed event must stop at the event ledger.
+const { service } = await import('../../supabase/functions/paintx-licensing/service.mjs');
+const session = 'cs_test_retry';
+const retry = JSON.stringify({...event, data:{object:{id:session}}});
+let ledgerReads = 0;
+const settlement = service({p:{mode:'sandbox'}, hooks:[secret]}, async (sql, args) => {
+	assert.match(sql, /insert into licensing.events/);
+	assert.deepEqual(args, [event.id, session]);
+	ledgerReads++;
+	return [{session, done:true}];
+}, () => assert.fail('Repeated Stripe operation'));
+for (let i=0; i<2; i++) {
+	await settlement.webhook(new TextEncoder().encode(retry), sign(retry, Math.floor(Date.now()/1000)));
+}
+assert.equal(ledgerReads, 2);
+console.log('Completed settlement retries stopped at ledger');

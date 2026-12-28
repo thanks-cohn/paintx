@@ -40,7 +40,10 @@ export async function rpc(p, k, action, code, offer, transport = fetch) {
   if (code) body.code = code;
   if (offer) body.offer = offer;
   const packet = await seal(body, k.privateKey);
-  const r = await transport(p.issuer, {
+  // Keep the qualified issuer and installation keys for both sandbox catalogs.
+  const sale = action === 'quote' || action === 'buy';
+  const endpoint = sale && p.mode === 'sandbox' && p.candidate ? new URL('paintx-sandbox-299', p.issuer).href : p.issuer;
+  const r = await transport(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(packet),
@@ -142,7 +145,8 @@ async function run(p, action, arg) {
     }
     if (action === 'quote') {
       const v = await rpc(p, k, 'quote', k.pending ? k.recoveryCode : undefined);
-      need(v.currency === 'usd' && v.amount === 599 && v.price === p.price, 'REQUOTE');
+      need(v.currency === 'usd' && ((v.amount === 299 && v.price === p.price) ||
+        (k.pending && v.amount === 599 && v.price === p.previousPrice)), 'REQUOTE');
       await db.write(k);
       return { resume: !!k.pending, issuer: p.issuer, amount: v.amount, price: v.price, currency: v.currency };
     }
@@ -222,7 +226,7 @@ export function openCheckout(resume, perform = license) {
   return navigator.locks.request('paintx-checkout', { ifAvailable: true }, async lock => {
     need(lock, 'BUSY');
     const offer = await perform('quote', { resume });
-    need(offer.amount === 599 && offer.currency === 'usd' && offer.resume === resume, 'REQUOTE');
+    need((offer.amount === 299 || (resume && offer.amount === 599 && offer.price === licensingProfile.previousPrice)) && offer.currency === 'usd' && offer.resume === resume, 'REQUOTE');
     return perform('buy', offer);
   });
 }

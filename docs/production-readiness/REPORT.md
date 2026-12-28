@@ -12,4 +12,18 @@ Node 24.22.3, npm 11.19.1. npm ci, lint, tools/extension.cjs (3 webpack warnings
 - skins.cjs first DOM logo DearPaint on cold [Screen](g1/screen.png), offline [Floppy](g1/floppy.png) refresh and invalid preference Screen fallback. Canvas equality and [narrow](g1/narrow.png) mascot suppression passed.
 - extension.cjs offline MV3 passed all four viewport checks (no obscured controls or overflow), editing, undo, PNG/JPEG/WebP, project reopen and separate tabs.
 
-Windows unverified. Gate 2 pending. Live closed.
+Windows unverified. Gate 1 pushed and verified at e901b87f4cf4551649766feeea8227c1193eb532.
+
+## Gate 2 qualified for sandbox review only
+
+Source and ZIP share the Gate 2 commit. Resolve it with `git log -1 --format=%H -- PaintX-licensing-candidate.zip` on this branch. SHA-256 of [PaintX-licensing-candidate.zip](../../PaintX-licensing-candidate.zip) is `6b6e11bd01c35ed8c5c72a48b024e17a538473eea4ecc48d54e4d772279fa064`.
+
+- Created active one-time USD 299 price price_1UrldeFrNlGgfku0cprZoBqB on the existing sandbox product. Deployed only paintx-sandbox-299 v1 for candidate sales. Shared signing, admission budgets and order settlement remain in place. Licensing v17 and webhook v18 unchanged. Independent signed quotes matched each pinned ID and returned 599 and 299 respectively. Old pending purchases resume at their recorded price.
+- [Hosted Checkout](g2/checkout.png) showed Sandbox, PaintX Unlimited, $2.99. Back reached cancel HTTP 200. [Floppy resume](g2/resume.png) reused the same session. One test card payment returned HTTP 200. Stripe confirmed paid USD 299 payment mode, livemode false. Read-only database verification found paid order at the candidate price, event done and eligible, one license, two slots, mail sent on attempt one. Signed activation and recovery in a second Chromium profile succeeded. Offline reload and Lasso selection passed in [first](g2/activated.png) and [second](g2/recovered.png) profiles.
+- Lint, production webpack (3 warnings), packaging (123 files verified) passed. tests/paintx/licensing.mjs passed admission, replay, lease, revocation, price, mismatch and resume cases. entitlements.mjs passed 106 decisions, dispatch and fill. sandbox-webhook.mjs passed signature checks and two signed duplicate deliveries against a completed fixture ledger with no further processing. license-mail.mjs passed recipient restriction, worker and retry tests.
+- Extracted MV3 passed extension.cjs (four viewports, editing, history, import, project and three export formats), skins.cjs (first logo, offline refresh, canvas, preferences, narrow), mascot-preview.cjs (20 renders per scale at 100/125/150%) and source mascots.cjs. [Screenshots](g2/)
+- Windows and inbox receipt unverified. No Stripe event replay against hosted infrastructure. Closed-endpoint browser test inapplicable to open developer sandbox. No live configuration or publication. Await owner approval.
+
+### Install or update
+
+Verify SHA-256 with `Get-FileHash .\PaintX-licensing-candidate.zip -Algorithm SHA256`. Extract into a dedicated directory. Enable Developer mode at chrome://extensions and Load unpacked at the manifest.json root. For updates save work, close editor tabs, replace extracted files in the same folder and Reload in the same profile. Preserve extension storage. Test only in Stripe Sandbox. For rollback use the baseline archive above. Preserve candidate orders and keep settlement, claim and recovery available. No shared configuration rollback needed.

@@ -75,7 +75,9 @@ async function stripe(path: string, form?: Record<string, string>, idem?: string
   return r.json();
 }
 const send = createMailer({ from, mailKey, mode, approvedRecipient: get('TEST_RECIPIENT') });
-const app = service(conf, (s: string, args: string[]) => sql.unsafe(s, args), stripe, send);
+const query = (s: string, args: string[]) => sql.unsafe(s, args);
+const app = service(conf, query, stripe, send);
+const candidate = service({ ...conf, price: 'price_1UrldeFrNlGgfku0cprZoBqB', amount: 299 }, query, stripe, send);
 Deno.serve(async (req) => {
   const path = new URL(req.url).pathname.split('/').pop();
   try {
@@ -122,8 +124,9 @@ Deno.serve(async (req) => {
       need(req.headers.get('authorization') === 'Bearer ' + worker);
       await app.drain();
     } else {
-      need(path === 'paintx-licensing');
-      return Response.json(await app.call(JSON.parse(new TextDecoder().decode(bytes))), {
+      need(path === 'paintx-licensing' || path === 'paintx-sandbox-299');
+      const handler = path === 'paintx-sandbox-299' ? candidate : app;
+      return Response.json(await handler.call(JSON.parse(new TextDecoder().decode(bytes))), {
         headers: { 'Cache-Control': 'no-store' },
       });
     }
