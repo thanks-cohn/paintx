@@ -12,6 +12,20 @@ const evidence=process.argv[3];
 		const worker=context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
 		const page=await context.newPage();
 		page.setDefaultTimeout(6000);
+		await page.addInitScript(()=>{
+			const observer=new MutationObserver(()=>{
+				const logo=document.querySelector('.logo');
+				if(!logo)return;
+				window.firstLogo=[logo.textContent,document.body.dataset.skin];
+				observer.disconnect();
+			});
+			observer.observe(document,{childList:true,subtree:true});
+		});
+		const checkStartup=async skin=>{
+			const first=await page.evaluate(()=>window.firstLogo);
+			expect(first).toEqual(['DearPaint',skin]);
+			console.log('First logo and skin',first);
+		};
 		await page.goto(new URL('index.html',worker.url()).href);
 		await page.waitForSelector('#dp-skins');
 		const choose=async skin=>{
@@ -23,6 +37,7 @@ const evidence=process.argv[3];
 		await page.keyboard.press('Escape');
 		await expect(page.locator('#dp-skins')).toBeFocused();
 		if(!process.env.DP_PROFILE)await expect(page.locator('body')).toHaveAttribute('data-skin','screen');
+		if(!process.env.DP_PROFILE)await checkStartup('screen');
 		await page.click('#tools_container #brush');
 		const box=await page.locator('#canvas_minipaint').boundingBox();
 		await page.mouse.move(box.x+80,box.y+70);
@@ -45,7 +60,7 @@ const evidence=process.argv[3];
 			}
 			return files;
 		});
-		expect(names).toEqual(['generic-05.png',...Array.from({length:6},(_,i)=>'generic-'+(i+1)+'.png')]);
+		expect(names).toEqual(['generic-05.png',...Array.from({length:9},(_,i)=>'generic-'+(i+1)+'.png')]);
 		const remote=[];
 		page.on('request',r=>{if(/^https?:/.test(r.url()))remote.push(r.resourceType());});
 		for(const skin of ['floppy','screen','floppy']){
@@ -63,14 +78,17 @@ const evidence=process.argv[3];
 		}
 		expect(remote).toEqual([]);
 		expect(await page.locator('#dp-skins').count()).toBe(1);
+		await context.setOffline(true);
 		await page.reload();
 		await page.waitForSelector('#dp-skins');
 		await expect(page.locator('body')).toHaveAttribute('data-skin','floppy');
+		await checkStartup('floppy');
 		await page.evaluate(()=>localStorage.setItem('dearpaint.skin','invalid'));
 		await page.reload();
 		await page.waitForSelector('#dp-skins');
 		await expect(page.locator('body')).toHaveAttribute('data-skin','screen');
 		await context.setOffline(true);
+		await checkStartup('screen');
 		await page.click('#dp-buy');
 		await expect(page.locator('.dp-notice')).toContainText('unavailable');
 		await expect(page.locator('#dp-buy')).toBeEnabled();
@@ -80,6 +98,7 @@ const evidence=process.argv[3];
 			await page.screenshot({path:evidence+'/license.png'});
 			await page.keyboard.press('Escape');
 			await page.setViewportSize({width:533,height:500});
+			await expect(page.locator('#dp-mascot')).toBeHidden();
 			await page.screenshot({path:evidence+'/narrow.png'});
 		}
 		console.log('Installed skin switch, canvas equality, preference and Escape passed');

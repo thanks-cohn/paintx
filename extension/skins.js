@@ -129,6 +129,10 @@ async function drawMascot() {
 	}
 }
 document.addEventListener('dearpaint-skin',drawMascot);
-new ResizeObserver(positionMascot).observe(document.querySelector('#tools_container'));
-window.addEventListener('resize',positionMascot);
-void drawMascot();
+function watchTools() {
+	new ResizeObserver(positionMascot).observe(document.querySelector('#tools_container'));
+	window.addEventListener('resize',positionMascot);
+	void drawMascot();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchTools);
+else watchTools();

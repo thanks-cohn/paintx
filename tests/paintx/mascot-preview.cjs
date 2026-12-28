@@ -17,7 +17,7 @@ const dir=require('node:path').resolve(process.argv[2]);
 				const names=await inventory;
 				const sheet=document.createElement('div');
 				sheet.id='preview';
-				sheet.style.cssText='position:fixed;top:100px;left:100px;width:504px;height:192px;z-index:9999';
+				sheet.style.cssText='position:fixed;top:100px;left:100px;width:720px;height:192px;z-index:9999';
 				document.body.append(sheet);
 				const original=names.slice();
 				try{
@@ -42,7 +42,7 @@ const dir=require('node:path').resolve(process.argv[2]);
 				}finally{names.splice(0,names.length,...original);}
 				return sheet.children.length;
 			});
-			expect(count).toBe(14);
+			expect(count).toBe(20);
 			await page.locator('#preview').screenshot({path:process.argv[3]+'/mascots-'+density*100+'.png'});
 		}finally{await ctx.close();}
 	}

@@ -11,14 +11,15 @@ require('./mascots.cjs')(out);
 for (const file of ['images/icons','images/logo.svg','MIT-LICENSE.txt']) {
 	fs.cpSync(file, path.join(out,file), {recursive:true});
 }
-const body = fs.readFileSync('index.html','utf8').split('<div class="wrapper">')[1];
-if (!body) throw Error('Missing editor');
+const upstream = fs.readFileSync('index.html','utf8').split('<div class="wrapper">')[1];
+const body = upstream?.replace('<a class="logo" href="#">miniPaint</a>', '<a class="logo" href="#">DearPaint</a>');
+if (!body || body === upstream) throw Error('Missing editor logo');
 fs.writeFileSync(path.join(out,'index.html'), `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>DearPaint</title><script defer src="skins.js"></script>
+<html lang="en"><head><meta charset="utf-8"><title>DearPaint</title>
 <link rel="icon" href="paintx-32.png">
 <link rel="stylesheet" href="paintx.css">
 <script src="start.js"></script><script src="dist/bundle.js"></script>
-</head><body class="theme-dark"><div class="wrapper">${body}`);
+</head><body class="theme-dark"><script src="skins.js"></script><div class="wrapper">${body}`);
 const notices = [];
 for (const [dir,pkg] of Object.entries(require('../package-lock.json').packages)) {
 	if (!dir || pkg.dev || !fs.existsSync(dir)) continue;
