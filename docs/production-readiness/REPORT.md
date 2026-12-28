@@ -43,3 +43,17 @@ Owner approved Gate 2 at cf7720125d5ef8cb6689fce72a0633fc00688087. Corrected the
 - Both proposed https://tinkersoftware.com/paintx/purchase/ paths (success and cancel) returned the same HTTP 200 script redirecting to /lander as the home page. Functional approved return routes or site access are needed.
 
 No live resources created, transactions, public admission or production archive. No infrastructure rollback required. Keep the approved sandbox ZIP and corrected checksum together.
+
+## Gate 3 retry after owner approval of Gates 1 and 2
+
+Started at 37791e3f4018de5cb2a20b0cbdfaea93ba9b3e18. Sandbox ZIP SHA-256 still 6b6e11bd01c35ed8c5c72a48b024e17a538473eea4ecc48d54e4d772279fa064.
+
+Replacement credential verified by Stripe balance HTTP 200 with livemode true. Created inactive live DearPaint+ product `dearpaint_plus_lifetime` and one-time USD 299 cent price `price_1UrndpIEPFzcNfEOrqMYdELG`. Repeated setup reused both records. Two readbacks confirmed the inactive product and single matching live price with no recurrence. No checkout session, payment link, charge or refund created.
+
+Stopped before deployment on missing prerequisites.
+
+- Supabase projects HTTP 200 listed only the existing sandbox. Organizations HTTP 403. Need a separate production project, its reference and database access, plus management access to deploy functions and secrets. Preserve sandbox credentials.
+- Both requested Checkout returns are `https://tinkersoftware.com/dearpaint`. GET returned HTTP 200 with a script redirect to /lander. That response identified itself as parking. Restore routing to the existing site and verify this exact destination before configuring Checkout. No website changes made.
+- Resend domains HTTP 200 showed tinker.services verified. Production mail delivery remains untested.
+
+No production backend, webhook, trust profile, release build or production regression run. No public sales or publication. For rollback keep the product inactive and optionally archive its price. No sandbox changes to revert.
