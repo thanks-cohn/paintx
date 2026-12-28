@@ -27,3 +27,13 @@ Source and ZIP share the Gate 2 commit. Resolve it with `git log -1 --format=%H 
 ### Install or update
 
 Verify SHA-256 with `Get-FileHash .\PaintX-licensing-candidate.zip -Algorithm SHA256`. Extract into a dedicated directory. Enable Developer mode at chrome://extensions and Load unpacked at the manifest.json root. For updates save work, close editor tabs, replace extracted files in the same folder and Reload in the same profile. Preserve extension storage. Test only in Stripe Sandbox. For rollback use the baseline archive above. Preserve candidate orders and keep settlement, claim and recovery available. No shared configuration rollback needed.
+
+## Gate 3 blocked before configuration
+
+Owner approved Gate 2 at cf7720125d5ef8cb6689fce72a0633fc00688087. Corrected the stale checksum sidecar to the Gate 2 SHA-256 above. The archive is unchanged. Both sha256sum -c and unzip -tq passed.
+
+- Replace the live Stripe credential before retrying. A local HTTP header validation error exposed it in tool output before transmission. No authenticated live API check completed.
+- Supabase project listing returned only the qualified sandbox. Organization listing returned HTTP 403. Provide access to an isolated production project or provisioning access.
+- Both proposed https://tinkersoftware.com/paintx/purchase/ paths (success and cancel) returned the same HTTP 200 script redirecting to /lander as the home page. Functional approved return routes or site access are needed.
+
+No live resources created, transactions, public admission or production archive. No infrastructure rollback required. Keep the approved sandbox ZIP and corrected checksum together.
