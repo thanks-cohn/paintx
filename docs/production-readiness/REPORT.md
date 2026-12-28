@@ -24,6 +24,12 @@ Source and ZIP share the Gate 2 commit. Resolve it with `git log -1 --format=%H 
 - Extracted MV3 passed extension.cjs (four viewports, editing, history, import, project and three export formats), skins.cjs (first logo, offline refresh, canvas, preferences, narrow), mascot-preview.cjs (20 renders per scale at 100/125/150%) and source mascots.cjs. [Screenshots](g2/)
 - Windows and inbox receipt unverified. No Stripe event replay against hosted infrastructure. Closed-endpoint browser test inapplicable to open developer sandbox. No live configuration or publication. Await owner approval.
 
+### Gate 2 recheck for owner review
+
+Started at ff6177b3c769cc6c0cfe3e6c6cc83f1a7c29c517. Verified both gate commits in remote history. Source cf7720125d5ef8cb6689fce72a0633fc00688087 and inherited ZIP match the SHA-256 above. Node 24.22.3 / npm 11.19.1 clean install and lint passed. A linked node_modules changed webpack IDs. With local dependencies the production rebuild (3 warnings, 123 files) matched the committed ZIP byte for byte. Checksum and archive integrity passed.
+
+All eight suites listed above passed again with the same counts, using Playwright Chromium 1255 on the extracted candidate for browser checks. Hosted payment and recovery evidence is from the original Gate 2 run. No repeat payment, infrastructure changes or live work during recheck. Await fresh approval.
+
 ### Install or update
 
 Verify SHA-256 with `Get-FileHash .\PaintX-licensing-candidate.zip -Algorithm SHA256`. Extract into a dedicated directory. Enable Developer mode at chrome://extensions and Load unpacked at the manifest.json root. For updates save work, close editor tabs, replace extracted files in the same folder and Reload in the same profile. Preserve extension storage. Test only in Stripe Sandbox. For rollback use the baseline archive above. Preserve candidate orders and keep settlement, claim and recovery available. No shared configuration rollback needed.
