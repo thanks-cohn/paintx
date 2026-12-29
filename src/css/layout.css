@@ -1225,12 +1225,40 @@ canvas{
 	height: 0;
 	border: none;
 }
-.alertify-notifier{
+.alertify-notifier {
+	position: fixed;
+	inset: auto 10px 10px auto;
+	width: 0;
+	z-index: 1982;
 	color: black;
+	transform: translateZ(0);
 }
-.alertify-notifier .ajs-message{
-	/* plain alertify.message() has no background by default, typed ones (success, error, warning) override it */
-	background: rgba(255, 255, 255, 0.95);
+.ajs-message {
+	--notice-color: 255 255 255;
+	background: rgb(var(--notice-color) / 95%);
+	position: relative;
+	width: 260px;
+	transform: translateZ(0);
+	transition: all 250ms linear;
+	right: -320px;
+	max-height: 0;
+	margin: 0;
+	padding: 0;
+	opacity: 0;
+}
+.ajs-message.ajs-visible {
+	right: 290px;
+	max-height: 100%;
+	margin-top: 10px;
+	padding: 15px;
+	opacity: 1;
+	transition: all 500ms cubic-bezier(.175,.885,.32,1.275);
+}
+.ajs-error { --notice-color: 217 92 92; }
+.ajs-warning { --notice-color: 252 248 215; }
+.ajs-success { --notice-color: 91 189 114; }
+@media (prefers-reduced-motion: reduce) {
+	.ajs-message { transition: none !important; }
 }
 .ai_progress{
 	display: flex;

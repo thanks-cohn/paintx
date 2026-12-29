@@ -38,6 +38,11 @@ module.exports = {
 		]
 	},
 	plugins: [
+		// Keep legacy relative imports in editor modules, without shipping AlertifyJS.
+		new webpack.NormalModuleReplacementPlugin(
+			/^(?:\.\/)?(?:\.\.\/)+node_modules\/alertifyjs\/build\/alertify\.min\.js$/,
+			path.resolve(__dirname, 'src/js/libs/notifications.js')
+		),
 		new webpack.ProvidePlugin({
             $: "jquery",
             jQuery: "jquery",
