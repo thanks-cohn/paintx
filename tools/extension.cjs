@@ -4,9 +4,31 @@ const webpack = require('webpack');
 const config = require('../webpack.config.js');
 const root = path.resolve(__dirname, '..');
 process.chdir(root);
-const out = path.join(root, process.env.PAINTX_FAST ? 'build/fast' : 'build/paintx');
+const live = process.env.DEARPAINT_RELEASE === 'live';
+if (process.env.DEARPAINT_RELEASE && !live) throw Error('Unknown release');
+if (live && process.env.PAINTX_FAST) throw Error('Production requires optimized build');
+const out = path.join(root, live ? 'build/live' : process.env.PAINTX_FAST ? 'build/fast' : 'build/paintx');
 fs.rmSync(out, {recursive:true, force:true});
 fs.cpSync('extension', out, {recursive:true});
+if (live) {
+	const dir = path.resolve('src/js/unlimited/licensing');
+	const trust = require(path.join(dir, 'live-trust.json'));
+	if (trust.price !== 'price_1UrndpIEPFzcNfEOrqMYdELG' ||
+		Object.keys(trust).sort().join() !== 'price,root' ||
+		Object.keys(trust.root).sort().join() !== 'crv,kty,x,y' ||
+		trust.root.x === require(path.join(dir, 'sandbox-trust.json')).root.x ||
+		require('node:crypto').createPublicKey({key:trust.root,format:'jwk'}).asymmetricKeyDetails.namedCurve !== 'prime256v1')
+		throw Error('Invalid production trust');
+	config.resolve.alias['./release-profile.mjs$'] = path.join(dir, 'live-profile.mjs');
+	const manifest = require('../extension/manifest.json');
+	manifest.version = '0.3.0';
+	manifest.version_name = '0.3.0 DearPaint';
+	const host = 'https://baracrmlfizliuujmdez.supabase.co';
+	manifest.content_security_policy.extension_pages = manifest.content_security_policy.extension_pages.replace(
+		manifest.host_permissions[0].slice(0,-2), host);
+	manifest.host_permissions = [host+'/*'];
+	fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify(manifest,null,2));
+}
 require('./mascots.cjs')(out);
 for (const file of ['images/icons','images/logo.svg','MIT-LICENSE.txt']) {
 	fs.cpSync(file, path.join(out,file), {recursive:true});

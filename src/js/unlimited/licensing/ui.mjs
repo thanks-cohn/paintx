@@ -11,7 +11,7 @@ function message(error) {
 				REQUOTE: 'The price could not be confirmed. Try again later.',
 				PENDING: 'Check the pending payment before trying again.',
 				SLOTS: 'This license has reached its installation limit.',
-				DENIED: 'This installation or recovery code is not approved for this sandbox.',
+				DENIED: licensingProfile?.mode === 'live' ? 'Access denied. Check your purchase or try again later.' : 'This installation or recovery code is not approved for this sandbox.',
 				NO_KEY: 'No verified recovery code is available on this installation.',
 				INVALID: 'Check the recovery code and try again.',
 			})[error.message] ?? 'License service unavailable. Try again later.';

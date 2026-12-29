@@ -22,6 +22,14 @@ assert.match(body.subject, /^\[Sandbox\]/);
 assert.ok(body.text.includes(args[1]));
 await assert.rejects(send('other@example.invalid', ...args.slice(1)), /UNAPPROVED_RECIPIENT/);
 assert.equal(messages.length, 2);
+const liveMail = createMailer({...config, mode:'live'}, async (_, options) => {
+	const mail = JSON.parse(options.body);
+	assert.equal(mail.subject, 'Your DearPaint+ license');
+	assert.match(mail.text, /Open DearPaint and choose Restore purchase/);
+	assert.doesNotMatch(mail.text, /sandbox|PaintX/i);
+	return Response.json({id:'fixture'});
+});
+await liveMail(...args);
 
 // Exercise the real worker's escrow verification, settlement checks and job progression.
 import { service } from '../../supabase/functions/paintx-licensing/service.mjs';

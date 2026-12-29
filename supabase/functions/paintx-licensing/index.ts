@@ -10,10 +10,23 @@ function get(name: string) {
   return value!;
 }
 const mode = get('LICENSING_ENVIRONMENT');
-need(mode === 'sandbox');
-need(get('PROJECT_REF') === 'symmutvipaafyreltxuq');
-need(get('STRIPE_ACCOUNT_ID') === 'acct_1NA0gfFrNlGgfku0');
-const p = profile(mode, get('PROJECT_REF'), JSON.parse(get('PUBLIC_ROOT')));
+const live = mode === 'live';
+need(live || mode === 'sandbox');
+const project = get('PROJECT_REF');
+need(project === (live ? 'baracrmlfizliuujmdez' : 'symmutvipaafyreltxuq'));
+need(get('STRIPE_ACCOUNT_ID') === (live ? 'acct_1UrP1xIEPFzcNfEO' : 'acct_1NA0gfFrNlGgfku0'));
+if (live) {
+  need(get('STRIPE_PRODUCT_ID') === 'dearpaint_plus_lifetime');
+  need(get('STRIPE_PRICE_ID') === 'price_1UrndpIEPFzcNfEOrqMYdELG');
+  const db = new URL(get('LICENSING_DB_URL'));
+  need(db.protocol === 'postgres:' && db.username === 'paintx_live.' + project &&
+    db.host === 'aws-2-us-east-1.pooler.supabase.com:6543' && db.pathname === '/postgres' && !db.search);
+}
+// The worker and webhook never issue leases. Block all client calls until offline trust is provisioned.
+const settlementOnly = live && Deno.env.get('PAINTX_V2_SETTLEMENT') === 'only';
+const p = settlementOnly
+  ? { mode, issuer: 'https://' + project + '.supabase.co/functions/v1/paintx-licensing' }
+  : profile(mode, project, JSON.parse(get('PUBLIC_ROOT')));
 need(p.issuer === get('SUPABASE_URL') + '/functions/v1/paintx-licensing');
 const sql = postgres(get('LICENSING_DB_URL'), {
   max: 2,
@@ -29,11 +42,12 @@ const mailKey = get('RESEND_API_KEY');
 function checkoutReturn(name: string) {
   const url = new URL(get(name));
   need(url.protocol === 'https:' && !url.username && !url.password);
+  if (live) need(url.href === 'https://dearpaint.online/');
   return url.href;
 }
 const worker = get('MAIL_WORKER_TOKEN');
 need(worker.length >= 32);
-const key = await crypto.subtle.importKey(
+const key = settlementOnly ? null : await crypto.subtle.importKey(
   'pkcs8',
   unb64(get('LEASE_SIGNER')),
   { name: 'ECDSA', namedCurve: 'P-256' },
@@ -43,11 +57,11 @@ const key = await crypto.subtle.importKey(
 const conf = {
   p,
   key,
-  certificate: JSON.parse(get('LEAF_CERTIFICATE')),
+  certificate: settlementOnly ? null : JSON.parse(get('LEAF_CERTIFICATE')),
   account: get('STRIPE_ACCOUNT_ID'),
   product: get('STRIPE_PRODUCT_ID'),
   price: get('STRIPE_PRICE_ID'),
-  amount: 599,
+  amount: live ? 299 : 599,
   successUrl: checkoutReturn('SUCCESS_URL'),
   cancelUrl: checkoutReturn('CANCEL_URL'),
   enabled: mode === 'sandbox' && Deno.env.get('PAINTX_V2_PRIVATE_CHECKOUT') === 'true',
@@ -74,14 +88,14 @@ async function stripe(path: string, form?: Record<string, string>, idem?: string
   need(r.ok);
   return r.json();
 }
-const send = createMailer({ from, mailKey, mode, approvedRecipient: get('TEST_RECIPIENT') });
+const send = createMailer({ from, mailKey, mode, approvedRecipient: live ? undefined : get('TEST_RECIPIENT') });
 const query = (s: string, args: string[]) => sql.unsafe(s, args);
 const app = service(conf, query, stripe, send);
-const candidate = service({ ...conf, price: 'price_1UrldeFrNlGgfku0cprZoBqB', amount: 299 }, query, stripe, send);
+const candidate = live ? null : service({ ...conf, price: 'price_1UrldeFrNlGgfku0cprZoBqB', amount: 299 }, query, stripe, send);
 Deno.serve(async (req) => {
   const path = new URL(req.url).pathname.split('/').pop();
   try {
-    if (req.method === 'GET' && (path === 'return' || path === 'cancel')) {
+    if (!live && req.method === 'GET' && (path === 'return' || path === 'cancel')) {
       return new Response('Return to PaintX and choose Check license.', {
         headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' },
       });
@@ -106,6 +120,7 @@ Deno.serve(async (req) => {
     }
     if (path === 'health') {
       need(req.headers.get('authorization') === 'Bearer ' + worker);
+      need(!settlementOnly, 'CLOSED');
       return Response.json(await app.health());
     }
     const stream = req.body!.getReader(),
@@ -124,9 +139,10 @@ Deno.serve(async (req) => {
       need(req.headers.get('authorization') === 'Bearer ' + worker);
       await app.drain();
     } else {
-      need(path === 'paintx-licensing' || path === 'paintx-sandbox-299');
+      need(!settlementOnly, 'CLOSED');
+      need(path === 'paintx-licensing' || (!live && path === 'paintx-sandbox-299'));
       const handler = path === 'paintx-sandbox-299' ? candidate : app;
-      return Response.json(await handler.call(JSON.parse(new TextDecoder().decode(bytes))), {
+      return Response.json(await handler!.call(JSON.parse(new TextDecoder().decode(bytes))), {
         headers: { 'Cache-Control': 'no-store' },
       });
     }

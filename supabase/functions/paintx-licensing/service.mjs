@@ -66,7 +66,7 @@ export function service(
       Number.isSafeInteger(amount) &&
         amount >= 50 &&
         /^price_[A-Za-z0-9]+$/.test(price) &&
-        /^prod_[A-Za-z0-9]+$/.test(product),
+        (/^prod_[A-Za-z0-9]+$/.test(product) || (live && product === 'dearpaint_plus_lifetime')),
       'CLOSED',
     );
     await identity();

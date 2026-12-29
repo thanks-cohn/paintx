@@ -1242,7 +1242,7 @@ class File_save_class {
 		export_data.info = {
 			width: config.WIDTH,
 			height: config.HEIGHT,
-			about: 'Image data with multi-layers. Can be opened using miniPaint - '
+			about: config.PAINTX ? 'DearPaint layered image — https://dearpaint.online/' : 'Image data with multi-layers. Can be opened using miniPaint - '
 				+ 'https://github.com/viliusle/miniPaint',
 			date: today,
 			version: VERSION,

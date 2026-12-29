@@ -126,9 +126,8 @@ class Base_document_file_class {
 	update_title() {
 		var title = this.default_title;
 		if (this.file != null) {
-			title = (this.has_unsaved_changes() ? '* ' : '') + this.file.name + ' - miniPaint';
+			title = (this.has_unsaved_changes() ? '* ' : '') + this.file.name + (config.PAINTX ? ' - DearPaint' : ' - miniPaint');
 		}
-		if (config.PAINTX) title = title.replace('miniPaint', 'PaintX');
 		if (document.title != title) {
 			document.title = title;
 		}

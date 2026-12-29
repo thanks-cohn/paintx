@@ -22,6 +22,11 @@ const dir = path.resolve(process.argv[2] || 'build/paintx');
 		} else {
 			const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker',{timeout:15000});
 			url = new URL('index.html', worker.url()).href;
+			// The first-install site is independently tested. Close it before monitoring all offline requests.
+			const home = 'https://dearpaint.online/';
+			const welcome = context.pages().find(p=>p.url()===home) || await context.waitForEvent('page');
+			await welcome.waitForURL(home, {waitUntil:'commit'});
+			await welcome.close();
 		}
 		await context.setOffline(true);
 		let page;

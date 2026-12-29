@@ -57,3 +57,25 @@ for (let i=0; i<2; i++) {
 }
 assert.equal(ledgerReads, 2);
 console.log('Completed settlement retries stopped at ledger');
+
+const liveSession = 'cs_live_retry';
+const liveEvent = {...event, livemode:true, data:{object:{id:liveSession}}};
+let liveReads = 0;
+const live = service({p:{mode:'live'}, account:'acct_fixture', hooks:[secret]}, async (sql,args) => {
+	assert.match(sql, /insert into licensing.events/);
+	assert.deepEqual(args,[event.id,liveSession]);
+	liveReads++;
+	return [{session:liveSession,done:true}];
+}, () => assert.fail('Repeated live Stripe operation'));
+const deliver = (body, signed = body, age = 0) => live.webhook(
+	new TextEncoder().encode(body), sign(signed,Math.floor(Date.now()/1000)-age));
+const raw = JSON.stringify(liveEvent);
+await assert.rejects(deliver(raw+' ',raw));
+await assert.rejects(deliver(raw,raw,301));
+await assert.rejects(deliver(retry));
+await assert.rejects(deliver(JSON.stringify({...liveEvent,account:'acct_other'})));
+assert.equal(liveReads,0);
+await deliver(raw);
+await deliver(raw);
+assert.equal(liveReads,2);
+console.log('Live-mode fixture rejected altered, stale, sandbox and foreign-account deliveries. Duplicate ledger passed.');

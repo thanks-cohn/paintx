@@ -146,7 +146,7 @@ async function run(p, action, arg) {
     if (action === 'quote') {
       const v = await rpc(p, k, 'quote', k.pending ? k.recoveryCode : undefined);
       need(v.currency === 'usd' && ((v.amount === 299 && v.price === p.price) ||
-        (k.pending && v.amount === 599 && v.price === p.previousPrice)), 'REQUOTE');
+        (p.mode === 'sandbox' && k.pending && v.amount === 599 && v.price === p.previousPrice)), 'REQUOTE');
       await db.write(k);
       return { resume: !!k.pending, issuer: p.issuer, amount: v.amount, price: v.price, currency: v.currency };
     }
@@ -226,7 +226,7 @@ export function openCheckout(resume, perform = license) {
   return navigator.locks.request('paintx-checkout', { ifAvailable: true }, async lock => {
     need(lock, 'BUSY');
     const offer = await perform('quote', { resume });
-    need((offer.amount === 299 || (resume && offer.amount === 599 && offer.price === licensingProfile.previousPrice)) && offer.currency === 'usd' && offer.resume === resume, 'REQUOTE');
+    need((offer.amount === 299 || (licensingProfile.mode === 'sandbox' && resume && offer.amount === 599 && offer.price === licensingProfile.previousPrice)) && offer.currency === 'usd' && offer.resume === resume, 'REQUOTE');
     return perform('buy', offer);
   });
 }

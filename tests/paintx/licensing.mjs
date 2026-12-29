@@ -96,10 +96,12 @@ console.log('Signed revocation and dispute responses rejected');
 
 // The same signed enrollment precedes purchases and recovery in the packaged client.
 const fixturePrice = 'price_fixture';
-const fixtureProduct = 'prod_fixture';
+
 const fixtureCode = 'PDX-' + 'A'.repeat(43);
 async function admissionFixture({ developer, enabled, listed, mode = 'sandbox', limit, storageError, override }) {
 	const profile = { ...p, mode };
+	const livemode = mode === 'live';
+	const fixtureProduct = livemode ? 'dearpaint_plus_lifetime' : 'prod_fixture';
 	const cert = await seal({ ...certificate.body, kid: mode+'-es256-v1', env: mode }, root.privateKey);
 	const seen = new Set();
 	let stripeCalls = 0;
@@ -123,10 +125,10 @@ async function admissionFixture({ developer, enabled, listed, mode = 'sandbox', 
 	}, async path => {
 		stripeCalls++;
 		return {
-			account: { id: 'fixture' }, balance: { livemode: false },
-			['prices/'+fixturePrice]: { id: fixturePrice, active: true, livemode: false,
+			account: { id: 'fixture' }, balance: { livemode },
+			['prices/'+fixturePrice]: { id: fixturePrice, active: true, livemode,
 				product: fixtureProduct, currency: 'usd', type: 'one_time', unit_amount: 299, billing_scheme: "per_unit", ...override },
-			['products/'+fixtureProduct]: { id: fixtureProduct, active: true, livemode: false },
+			['products/'+fixtureProduct]: { id: fixtureProduct, active: true, livemode },
 		}[path];
 	});
 	const call = async action => app.call(await seal({
@@ -160,6 +162,12 @@ for (const options of [{limit:'global:'},{limit:'fp:'},{storageError:true}]) {
 }
 const liveFixture = await admissionFixture({ developer:true, enabled:true, mode:'live' });
 await assert.rejects(liveFixture.call('quote'), /DENIED/);
+const livePrivate = await admissionFixture({mode:'live', listed:true, enabled:true});
+assert.equal((await livePrivate.call('quote')).reply.body.amount, 299);
+const mixed = await admissionFixture({mode:'live', listed:true, enabled:true, override:{livemode:false}});
+await assert.rejects(mixed.call('quote'), /INVALID/);
+const liveClosed = await admissionFixture({mode:'live', listed:true, enabled:false});
+await assert.rejects(liveClosed.call('quote'), /CLOSED/);
 console.log('Admission matrix, expired recovery, replay, budget failure and live isolation passed');
 for (const override of [{id:'price_wrong'}, {unit_amount:599}, {currency:'eur'}, {livemode:true}, {type:'recurring'}]) {
 	const f = await admissionFixture({developer:true, enabled:true, override});

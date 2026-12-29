@@ -10,6 +10,12 @@ const evidence=process.argv[3];
 	});
 	try {
 		const worker=context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
+		if (!process.env.DP_PROFILE) {
+			const home = "https://dearpaint.online/";
+			const welcome = context.pages().find(p=>p.url()===home) || await context.waitForEvent("page");
+			await welcome.waitForURL(home, {waitUntil:"commit"});
+			await welcome.close();
+		}
 		const page=await context.newPage();
 		page.setDefaultTimeout(6000);
 		await page.addInitScript(()=>{
@@ -44,7 +50,7 @@ const evidence=process.argv[3];
 		await page.mouse.down();
 		await page.mouse.move(box.x+170,box.y+110,{steps:15});
 		await page.mouse.up();
-		await page.waitForTimeout(300);
+		await page.waitForFunction(()=>!AppConfig.need_render && State.action_history.length >= 2);
 		const snapshot=()=>page.evaluate(()=>({
 			pixels:document.querySelector('#canvas_minipaint').toDataURL(),
 			tool:AppConfig.TOOL.name,layers:AppConfig.layers.map(l=>l.id),zoom:AppConfig.ZOOM,

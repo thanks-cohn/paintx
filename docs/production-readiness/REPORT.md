@@ -57,3 +57,29 @@ Stopped before deployment on missing prerequisites.
 - Resend domains HTTP 200 showed tinker.services verified. Production mail delivery remains untested.
 
 No production backend, webhook, trust profile, release build or production regression run. No public sales or publication. For rollback keep the product inactive and optionally archive its price. No sandbox changes to revert.
+
+## Gate 3 production provisioning — closed, awaiting offline trust
+
+Resumed at 1e066dbfc5098303abd4f81303ddd93a086b2f44. Approved sandbox ZIP checksum still matches the Gate 2 record. No sandbox deployment or changes to earlier branches.
+
+- Production management token and project reference verified against a distinct healthy project with no prior functions or licensing schema. Five migrations applied. All ten licensing tables have RLS. Scoped login can insert orders but cannot update origin or read decrypted vault secrets. Anonymous schema access denied. Edge TLS database commit/rollback passed. Direct pooler access from the workspace was refused, so the supplied administrator DB password was not independently authenticated. Management API provisioning and the separate runtime login succeeded.
+- Live Stripe account and original USD 299 one-time price verified. Product remains inactive. Both returns configured as https://dearpaint.online/ after HTTPS 200. Chromium loaded all four images and the DearPaint+ anchor. Neither redirect proves payment. One enabled live Stripe webhook registered for 13 events at the production issuer's /stripe path. Production function paintx-licensing deployed in settlement-only mode. Anonymous client returned 409 CLOSED. Unsigned webhook and unauthorized mail/database requests failed with 503. No orders, events or mail at verification.
+- Resend API lists tinker.services as verified. Configured DearPaint sender, recovery encryption and worker secret. Both cron jobs succeeded and the empty mail worker returned HTTP 200. No external email or real payment sent. No hosted signed delivery, paid recovery or inbox receipt claimed.
+- Node 24.22.3/npm 11.19.1 install and lint passed. npm audit --omit=dev reported zero known vulnerabilities. Licensing, 106 entitlement decisions, mail, mascots and webhook suites passed, including live-mode fixtures for wrong mode/account, stale or altered bytes, duplicate settlement and private/closed quotes.
+- Missing live trust stopped the release build as intended. A separate temporary build used a disposable public key only. A linked dependency tree brought in WebAssembly and failed audit. Clean npm ci with local dependencies resolved it. Production packaging now enforces the audit. Webpack emitted three warnings. 123 files passed package and CSP checks. Extracted fixture passed first install, same-profile restart, four editor viewports, history, text, project reopen, three exports, both skins, offline reload, canvas equality and ten mascots at three scales. The welcome page was isolated before offline request monitoring and the canvas test now waits for completed rendering. No production ZIP or checksum issued. Windows unverified.
+- [Store and website review](STORE.md) covers missing disclosures, recovery guidance, support and distribution review. The website's /privacy, /terms and /support returned 404. Changes outside paintx are out of scope.
+
+### Owner action for independent signing trust
+
+If an existing production signing hierarchy exists, use its authorized leaf material. Otherwise copy this checkout to an offline POSIX machine with Node 24. From the repository root run once with a new private directory outside the checkout.
+
+```sh
+umask 077
+node tools/paintx-trust.mjs "$HOME/dearpaint-live-keys" price_1UrndpIEPFzcNfEOrqMYdELG live
+```
+
+Keep offline-root.pk8 offline with a protected backup. Never upload it. Supply only edge-signing.json as a protected Codex secret named DEARPAINT_LIVE_EDGE_SIGNING_JSON. Keep live-trust.json for public key comparison. The leaf certificate lasts one year and must rotate under the same root before expiry. This does not change lifetime entitlement.
+
+After verifying certificate, public root, issuer and key binding, provision the three signing fields, pin only public trust, remove the settlement-only interlock and verify health with sales still closed. Build with DEARPAINT_RELEASE=live for both node tools/extension.cjs and python3 tools/package.py. Verify the extracted archive again before issuing a release checksum. Obtain separate approval before live payment tests, public admission or publishing.
+
+Rollback keeps the product inactive, public admission false and settlement-only interlock on. Retain data, secrets and recovery infrastructure. If retiring the unused deployment, disable its Stripe endpoint and unschedule the two production jobs before removing the function. Never point a production client at sandbox trust.
