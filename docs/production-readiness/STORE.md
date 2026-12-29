@@ -20,7 +20,7 @@ Keep links and imagery independent of other projects. Serve the four images from
 
 ## Terms and support content for owner review
 
-Describe free local editing, exports and both skins. DearPaint+ is an optional USD 2.99 one-time lifetime purchase with up to three installation slots. No subscription or annual fee. Signed offline verification lasts up to 72 hours from issuance and normally refreshes after 24 hours. A refresh requirement does not end ownership. Explain payment confirmation, disputes, refunds, recovery, installation limits and consumer rights. Confirm seller identity, jurisdiction, taxes, cancellation/refund terms and support address before publication.
+Describe free local editing, exports and both skins. DearPaint+ is an optional USD 2.99 one-time purchase with up to three installation slots. No subscription or annual fee. Signed offline verification lasts up to 72 hours from issuance and normally refreshes after 24 hours. A refresh requirement does not end ownership. Explain payment confirmation, disputes, refunds, recovery, installation limits and consumer rights. Confirm seller identity, jurisdiction, taxes, cancellation/refund terms and support address before publication.
 
 Provide instructions for Restore purchase using the private recovery code in the extension, lost mail, delayed payment, unavailable slots and offline refresh. Never request a recovery code, private key, card details or artwork in a public support ticket. Provide an accessible monitored contact for private support and deletion requests. The outbound sender is not proof of a monitored inbox.
 
