@@ -94,3 +94,13 @@ Source 5402f99d502e63484dbee43dc3e4deb941197fa4. Baseline 229878000f9748934a9bd9
 - Node 24.22.3 and npm 11.19.1. Clean install, lint, production webpack (three warnings), zero reported production dependency vulnerabilities, 123 archive and security checks by file, and all ten suites passed. Suites cover POSIX and Windows path rules, licensing, 106 entitlement decisions, webhook fixtures, mail fixtures, mascots, installation/restart, offline editor at four viewports, both skins and 20 mascot renders per scale at 100/125/150%. Windows path tests used Node win32 semantics on Linux. Only the public trust JSON was committed.
 - Internal test archive SHA-256 420e0e63bd469f2689f3a3f0830d330434eb1cc1d2efed3b860e45179caa68d1. Withheld from distribution pending the owner's licensing decision and website disclosures. Homepage returned HTTPS 200. /privacy, /terms and /support still returned 404. No replacement or external website changes.
 - Approved sandbox ZIP checksum verified unchanged. Rollback keeps sales disabled and restores the previously qualified unpacked files at their original path without clearing storage. To suspend issuance restore production settlement-only mode. Preserve the production keys, ledger and scheduled recovery services. Never substitute sandbox trust in production.
+
+## Gate 3 notification replacement — technical checks passed, public release on hold
+
+Started at bdd1ebf4c05689ca2fc182b2970fdd5d52fcfac6. Production source [eee5263](https://github.com/thanks-cohn/paintx/commit/eee5263a81fb29f1072820cf3b0bb624ff810415). [Change inventory, visual comparisons, licensing, tests and rollback](NOTIFICATIONS.md).
+
+DearPaint-production.zip SHA-256 `038e3f06158940957db093e163709a8afbbad33c12a21c354f7f85a1f473e908`. The 123-file archive passed integrity checks and a clean rebuild from that commit was byte-identical. Owner-review ZIP, checksum sidecar and original rollback ZIP are kept in the private workspace downloads directory, outside the public Git tree.
+
+All 67 notification consumers remained byte-identical. All four visual pairs matched byte for byte. The free extracted editor, isolated signed DearPaint+ fixtures, licensing, offline, recovery, security and package suites passed. Original sandbox archive verified unchanged. Existing production service, signing trust, Stripe configuration and earlier branches preserved.
+
+Public sales remain closed. HTTPS homepage returned 200, but /privacy, /terms and /support returned 404. Complete the [website and store handoff](STORE.md) before publication. Separate owner approval is required before real payment testing, sales or publishing. Native Windows and actual production transaction, settlement, recovery and email delivery are still unverified.

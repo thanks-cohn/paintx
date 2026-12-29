@@ -1,4 +1,6 @@
-# Distribution options for the unchanged editor
+# Historical distribution options for the unchanged editor
+
+The following review applies to the original build through bdd1ebf. The owner subsequently authorized the [local notification adapter](NOTIFICATIONS.md). The old dependency is absent from the new production archive.
 
 This is an engineering review for the owner. No license election, legal clearance, source publication or replacement is implied.
 
