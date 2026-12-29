@@ -22,7 +22,7 @@ async function capture(dir, code, skin, width, variant) {
 		await page.waitForSelector('#dp-skins');
 		await page.evaluate(s=>document.body.dataset.skin=s,skin);
 		// Exercise the bundled consumer before probing the four methods in isolation.
-		await page.evaluate(()=>FileOpen.open_document_file({file:new File(['{'],'broken.json')}));
+		await page.evaluate(()=>window.FileOpen.open_document_file({file:new File(['{'],'broken.json')}));
 		const failure = page.locator('.ajs-error');
 		await expect(failure).toHaveText('JSON file could not be opened.');
 		await expect(failure).toHaveCount(0,{timeout:8000});

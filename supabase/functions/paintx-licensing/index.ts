@@ -54,6 +54,8 @@ const key = settlementOnly ? null : await crypto.subtle.importKey(
   false,
   ['sign'],
 );
+// Live admission is independent of the sandbox switches and defaults to closed.
+const liveCheckout = live && !settlementOnly ? Deno.env.get('PAINTX_V2_LIVE_CHECKOUT') : undefined;
 const conf = {
   p,
   key,
@@ -64,9 +66,11 @@ const conf = {
   amount: live ? 299 : 599,
   successUrl: checkoutReturn('SUCCESS_URL'),
   cancelUrl: checkoutReturn('CANCEL_URL'),
-  enabled: mode === 'sandbox' && Deno.env.get('PAINTX_V2_PRIVATE_CHECKOUT') === 'true',
+  enabled: live
+    ? liveCheckout === 'private' || liveCheckout === 'public'
+    : Deno.env.get('PAINTX_V2_PRIVATE_CHECKOUT') === 'true',
   sandboxDeveloperAdmission: mode === 'sandbox' && Deno.env.get('PAINTX_V2_SANDBOX_DEVELOPER_ADMISSION') === 'true',
-  publicAdmission: false,
+  publicAdmission: liveCheckout === 'public',
   hooks: [mode === 'sandbox'
     ? Deno.env.get('PAINTX_SANDBOX_STRIPE_WEBHOOK_SECRET')
     : get('STRIPE_WEBHOOK_SECRET'), Deno.env.get('PAINTX_V2_PREVIOUS_WEBHOOK_SECRET')].filter(Boolean),

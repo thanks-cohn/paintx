@@ -157,6 +157,8 @@ export function service(
             mode: 'payment',
             'line_items[0][price]': a.price,
             'line_items[0][quantity]': '1',
+            // Standard Checkout for this live product only. The account default is Managed Payments.
+            ...(live ? { 'managed_payments[enabled]': 'false' } : {}),
             'payment_method_types[0]': 'card',
             'automatic_tax[enabled]': 'false',
             'adaptive_pricing[enabled]': 'false',
@@ -167,7 +169,8 @@ export function service(
             success_url: successUrl,
             cancel_url: cancelUrl,
           },
-          'paintx-' + p.mode + '-' + a.id,
+          // A changed Checkout form must not reuse the earlier Managed Payments request key.
+          (live ? 'paintx-live-standard-v1-' : 'paintx-sandbox-') + a.id,
         );
     need(
       sessionId(s.id) &&
