@@ -1,7 +1,8 @@
 // Run only on an offline machine with a private output directory outside the checkout.
 import { generateKeyPairSync } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { resolve, relative, isAbsolute } from 'node:path';
+import { mkdir, writeFile, realpath } from 'node:fs/promises';
+import { resolve, dirname, basename } from 'node:path';
+import { outsideCheckout } from './trust-path.mjs';
 import { fileURLToPath } from 'node:url';
 import { audience, now, profile, seal, leaf } from '../src/js/unlimited/licensing/premium-contract.mjs';
 import { b64 } from '../src/js/unlimited/licensing/premium-crypto.mjs';
@@ -12,10 +13,10 @@ if (live && price !== 'price_1UrndpIEPFzcNfEOrqMYdELG') throw Error('Invalid liv
 if ((!live && mode !== 'sandbox') || !directory || !/^price_[A-Za-z0-9]+$/.test(price)) {
 	throw Error('Usage: node tools/paintx-trust.mjs NEW_PRIVATE_DIRECTORY PRICE_ID [sandbox|live]');
 }
-const out = resolve(directory);
+const target = resolve(directory);
+const out = resolve(await realpath(dirname(target)), basename(target));
 const rootPath = fileURLToPath(new URL('../', import.meta.url));
-const path = relative(rootPath, out);
-if (!path.startsWith('../') && !isAbsolute(path)) throw Error('Choose a directory outside the repository');
+if (!outsideCheckout(await realpath(rootPath), out)) throw Error('Choose a directory outside the repository');
 await mkdir(out, { mode: 0o700 });
 const create = () => generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
 const root = create();

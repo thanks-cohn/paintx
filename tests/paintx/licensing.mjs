@@ -112,7 +112,7 @@ async function admissionFixture({ developer, enabled, listed, mode = 'sandbox', 
 	}, async (sql, args) => {
 		if (sql.includes('licensing.admission')) return listed ? [{ deadline: now()+60 }] : [];
 		if (sql.includes('public_budget')) {
-			assert.ok(args[0].startsWith('sb:') && args[0].length <= 64);
+			assert.ok(args[0].startsWith('sb:') === !livemode && args[0].length <= 64);
 			if (storageError) throw Error('storage');
 			if (args[0].includes(limit)) return [];
 		}
@@ -162,6 +162,12 @@ for (const options of [{limit:'global:'},{limit:'fp:'},{storageError:true}]) {
 }
 const liveFixture = await admissionFixture({ developer:true, enabled:true, mode:'live' });
 await assert.rejects(liveFixture.call('quote'), /DENIED/);
+await liveFixture.call('enroll');
+const closedRecovery = await admissionFixture({mode:'live',enabled:false});
+assert.equal((await closedRecovery.call('claim')).reply.body.expired,true);
+await assert.rejects(closedRecovery.call('buy'), /DENIED/);
+const limitedLive = await admissionFixture({mode:'live',enabled:false,limit:'global:'});
+await assert.rejects(limitedLive.call('claim'), /DENIED/);
 const livePrivate = await admissionFixture({mode:'live', listed:true, enabled:true});
 assert.equal((await livePrivate.call('quote')).reply.body.amount, 299);
 const mixed = await admissionFixture({mode:'live', listed:true, enabled:true, override:{livemode:false}});

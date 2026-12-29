@@ -54,7 +54,7 @@ export function service(
     need(enabled === true, 'CLOSED');
     return catalog();
   }
-  async function catalog() {
+  async function catalog(expectedActive = true) {
     // Refuse to start a sale against a pre-upgrade database.
     need(
       await one(
@@ -75,7 +75,7 @@ export function service(
     need(
       prod.id === product &&
         prod.livemode === live &&
-        prod.active === true &&
+        prod.active === expectedActive &&
         v.id === price &&
         v.product === product &&
         v.active === true &&
@@ -437,7 +437,7 @@ select o.*,j.cipher from job j join licensing.orders o using(id) where o.state='
     );
     const publiclyAdmitted = live && publicAdmission === true;
     // Enrollment is also the first step of recovery. It never authorizes a sale.
-    const recoveryRequest = p.mode === 'sandbox' && ['enroll', 'claim'].includes(b.action);
+    const recoveryRequest = ['enroll', 'claim'].includes(b.action);
     if (!recoveryRequest && !live) need(enabled === true, 'CLOSED');
     need(allowed || publiclyAdmitted || developer || recoveryRequest, 'DENIED');
     if (publiclyAdmitted || developer || recoveryRequest) {
@@ -559,12 +559,14 @@ select o.*,j.cipher from job j join licensing.orders o using(id) where o.state='
         "select 1 from pg_roles where rolname=current_user and not rolsuper and not rolbypassrls and pg_has_role(current_user,'paintx_licensing_runtime','member') and has_table_privilege('licensing.orders','INSERT') and not has_table_privilege('licensing.origin','UPDATE')",
       ),
     );
-    await catalog();
+    // Sales always require an active product. A closed live deployment must have it archived.
+    const productActive = !live || enabled === true || publicAdmission === true;
+    await catalog(productActive);
     // Test RLS and the actual runtime upsert path without consuming a sale bucket.
-    const budgetReady = !live && !!(await one(`insert into licensing.public_budget(scope,bucket,hits)
-      values ('sb:health',now(),1) on conflict(scope) do update set bucket=excluded.bucket,hits=1
-      returning hits`));
-    return { mode: p.mode, sandboxDeveloperAdmission: developer, budgetReady, privatePurchases: enabled, publicAdmission: live && publicAdmission === true, sequence: c.seq };
+    const budgetReady = !!(await one(`insert into licensing.public_budget(scope,bucket,hits)
+      values ($1,now(),1) on conflict(scope) do update set bucket=excluded.bucket,hits=1
+      returning hits`, live ? 'health' : 'sb:health'));
+    return { mode: p.mode, productActive, sandboxDeveloperAdmission: developer, budgetReady, privatePurchases: enabled, publicAdmission: live && publicAdmission === true, sequence: c.seq };
   }
   return { call, webhook, drain, health };
 }

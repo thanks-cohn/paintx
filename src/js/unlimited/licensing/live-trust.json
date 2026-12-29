@@ -1,0 +1,9 @@
+{
+  "root": {
+    "crv": "P-256",
+    "kty": "EC",
+    "x": "8lBg5UrhcD4uCfMys21FnmPVXwBG_fOzDG3eVCZCrmA",
+    "y": "1lK5Wi0Bf253GIN283RnND-V7ICwZRzWbFPZ_99NmVY"
+  },
+  "price": "price_1UrndpIEPFzcNfEOrqMYdELG"
+}
