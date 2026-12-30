@@ -82,6 +82,56 @@ async function cancel(){
 	await page.keyboard.press('Escape');
 	await expect(page.locator('#dp-cancel')).toBeHidden();
 }
+async function interrupted(){
+	assert.ok(!live);
+	step='failed tab creation';
+	await page.evaluate(()=>{chrome.tabs.create=async()=>{throw Error('tab unavailable');};});
+	const created=page.waitForResponse(r=>r.url().includes('/functions/v1/') &&
+		r.request().postDataJSON()?.body?.action==='buy');
+	await page.click('#dp-buy:enabled');
+	const first=(await (await created).json()).reply.body.url;
+	seen.add(new URL(first).pathname.split('/').pop());
+	await page.waitForSelector('#dp-cancel:enabled');
+	await context.close();
+	await launch();
+	const resumed=await buy(true);
+	await resumed.stripe.close();
+	await page.bringToFront();
+	await page.evaluate(()=>{
+		let saved;
+		const transport=window.fetch.bind(window);
+		window.fetch=async (url,options)=>{
+			const action=options?.body && JSON.parse(options.body).body.action;
+			if(action==='inspect' && saved){
+				window.replayed=true;
+				return Response.json(saved);
+			}
+			const response=await transport(url,options);
+			if(action!=='cancel' || !response.ok)return response;
+			saved=await response.json();
+			window.terminal=saved.reply.body.expired===true;
+			return Response.json({...saved,reply:{...saved.reply,body:{...saved.reply.body,recovery:'mismatch'}}});
+		};
+	});
+	step='altered clearance';
+	await page.click('#dp-cancel');
+	await page.click('[data-action=cancel]');
+	const status=page.locator('.dp-dialog p');
+	await expect(status).toContainText('Try Check license',{timeout:30000});
+	assert.ok(await page.evaluate(()=>window.terminal));
+	await expect(page.locator('#dp-cancel')).toBeVisible();
+	step='replayed clearance';
+	await page.click('[data-action=status]');
+	await page.waitForFunction(()=>window.replayed);
+	await expect(page.locator('[data-action=status]')).toBeEnabled();
+	await expect(page.locator('#dp-cancel')).toBeVisible();
+	await context.close();
+	await launch();
+	await page.click('#dp-license:enabled');
+	await page.click('[data-action=status]');
+	await expect(page.locator('#dp-buy:enabled')).toHaveText('DearPaint+ $2.99',{timeout:30000});
+	console.log('Tab launch failure, tampered proof, replay, restart and signed recheck passed');
+}
 async function staleActions(){
 	assert.ok(!live);
 	step='stale actions';
@@ -216,6 +266,7 @@ async function failures(){
 (async()=>{
 	try{
 		await launch();
+		if(mode==='interrupted'){await interrupted();return;}
 		if(mode==='stale'){await staleActions();return;}
 		if(mode==='failures'){await failures();return;}
 		if(mode==='combined' || mode==='capacity'){

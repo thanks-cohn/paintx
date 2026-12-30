@@ -1,6 +1,64 @@
-# Gate 1 handoff — work in progress, not approved for release
+# DearPaint Gate 1 verification
 
-Resume only on Semi-Finals-Branch-12302026. Read AGENTS.md and SEMI-FINALS-CODEX-REQUEST.md. No Gate 2, live payments, refunds or publication.
+## Owner test build
+
+The owner ZIP is DearPaint-Gate-1.zip. Source commit 9761d74e75937ba39954b0c61bb9a04ea6c26bf7 on Semi-Finals-Branch-12302026. SHA-256 `34f4a52ca6acff767d67ce9d17fba90d69256899c24952dda2f4a48e2d0e1ccb`. Private artifacts are in /workspace/shared/downloads with the .zip.sha256 sidecar and DearPaint-Gate-1-handoff.md. Subsequent test and report edits do not affect the package. Gate 2 awaits the owner's explicit verification and approval of this hash. No store upload.
+
+1. Save any existing work. Extract the ZIP into its own folder. In a fresh Chrome profile enable Developer mode at chrome://extensions, click Load unpacked and choose the folder containing manifest.json. The welcome site opens on first install. Click the DearPaint toolbar icon.
+2. Draw something and leave it open. Start the $2.99 one-time purchase. This is live. Do not enter payment details. Close Stripe, return to DearPaint and click Resume checkout. The same session should reopen. Keep the payment URL private.
+3. Select Cancel checkout. Try Keep checkout first. Then confirm Cancel checkout. Wait for “Checkout cancelled.” Verify your drawing and undo still work and the old link cannot accept payment. A previously open Stripe tab may look unchanged until it contacts Stripe.
+4. Use Restore purchase with your own code privately. Alternatively, for the combined path, start another unpaid checkout first, then enter the existing code once in Restore purchase and confirm Cancel checkout and restore. A successful restore uses a real installation slot. Do not purchase again.
+5. Save your art before refreshing. Open a new editor tab or reload the saved editor. Try Lasso, Clone and Heal. Restart offline in that profile to check the cached entitlement.
+
+## Final verification, 30 December UTC
+
+The initial checkpoint notes below are historical. The branch was synchronized through 0e98988 before the final clean build. The homepage now uses the exact title “DearPaint — Make a little masterpiece.” The initial install test failed on its older title. tests/paintx/install.cjs was updated to assert the new title and rerun. It is the thirteenth path in the ledger below, modified for the install test only. The final diff from 2bfc56e contains no deletions or renames. Two files differ inside the ZIP, dist/bundle.js for client and dialog logic, and paintx.css for pending controls. All other 121 entries match the original byte for byte, including manifest, worker, artwork and notices. No dependency, permission, trust, price or editor tool changes.
+
+The baseline tag pre-chrome-reconfiguration is annotated (06a2826fbc6ca7c1086c1939586cec6570dbad51) and peels to 2bfc56ee5bd7ba847a5982eb2f04c83ef09f330a, the same as the restored backup branch. Both refs were absent before the requested backup. The original private DearPaint-production.zip and its sidecar remain intact. Both archives passed CRC and SHA-256 verification.
+
+### Commands and environment
+
+Linux, Node 24.22.3, npm 11.19.1, Playwright Chrome for Testing 159, private disposable PostgreSQL with the same postgres@3.4.7 driver used by Edge. Use a detached checkout with local node_modules. The old and new builders write the same internal filename in separate checkouts.
+
+```sh
+git worktree add --detach /tmp/g1final 9761d74
+cd /tmp/g1final
+npm ci
+npm run lint
+DEARPAINT_RELEASE=live node tools/extension.cjs
+DEARPAINT_RELEASE=live python3 tools/package.py
+unzip -tq DearPaint-production.zip
+unzip -q DearPaint-production.zip -d build/verify-live
+mkdir -p build/comparison
+export PLAYWRIGHT_BROWSERS_PATH=/tmp/dpbrowsers
+for t in trust-path.mjs licensing.mjs entitlements.mjs sandbox-webhook.mjs license-mail.mjs mascots.cjs; do node tests/paintx/$t; done
+for t in install extension skins mascot-preview; do node tests/paintx/$t.cjs build/verify-live build/comparison; done
+node tests/paintx/notifications.cjs /tmp/dpextracted /tmp/g3adapter/original/build build/verify-live build/comparison
+node tests/paintx/checkout-browser.cjs build/verify-live live
+export GATE_PG=/tmp/g1db GATE_BASE=/tmp/dpsemi-base GATE_OLD_CLIENT=/tmp/dpsemi-base
+node tests/paintx/checkout.mjs
+node tests/paintx/checkout.mjs --simulate-live
+```
+
+Clean install and lint passed. Production dependency audit reported zero known vulnerabilities. Three webpack performance warnings. The packaging audit checked 37 production dependency records, 123 files, pinned live host, price and root, CSP and forbidden material. All six source suites passed including 106 entitlement decisions. The extracted extension passed first-install and restart, four viewport and zoom cases, offline import, edit, history, crop, rotation, text, PNG/JPEG/WebP, project reopen, separate tabs, both skins and 60 mascot renders. Premium fixture and sandbox checks are detailed below. No live payment, refund, new live activation or live paid email test in this gate.
+
+### Backend and rollback
+
+Compared the downloaded v15 bundle again before mutation with the saved private rollback copy. SHA-256 b77c5ecd4507b927256a72dd3bd1fc0a3cf188dd4033242f355f3fe1ef13e44b. The source baseline for rollback is 2bfc56e. Deployment used the authenticated Supabase management API for the existing projects, applying the additive migration first and uploading only the specified function. Sandbox candidate v1 → v2 → v3. Sandbox licensing v17 and webhook v18 unchanged. Production paintx-licensing v15 → v16. No setting, secret or Stripe catalog changes. Checked all three triggers, active version, exact deployed service source, authenticated health, public admission, signing sequence 1 and active price. Controlled fresh Chrome live buy and resume opened the same hosted session. Stripe readback verified exactly one pinned USD 299-cent one-time item, matching order and both official return URLs. Closing the first tab did not cancel it. Confirmed cancellation with the resumed tab open. Stripe then returned expired, unpaid, no PaymentIntent and no usable URL. No submission of card details to test a stale tab. Supabase had one completed expiry event, no mail sent, no new license and zero slots before and after. A private before/after comparison found all three pre-existing order records unchanged, including the unrelated pending purchase. The inserted image survived and undo worked.
+
+The temporary operator helper /tmp/g1deploy.py checks the current deployed version, sends the migration via POST /database/query only for migrate, and posts multipart source with verify_jwt=false to /functions/deploy for the selected slug. The authenticated protocol verifies installation signatures, issuer and nonces inside the function. Actual production command from the clean checkout was `python3 /tmp/g1deploy.py live 15 . migrate`. Retain the database interlocks, escrow, event ledger and signing infrastructure during rollback. If required, deploy the five baseline files from the detached 2bfc56e checkout with the same flattened imports using `python3 /tmp/g1deploy.py live 16 /tmp/dpsemi-base update` after verifying version and access. This last production reversal was deliberately not performed. The two isolated PostgreSQL runs above exercised reversal and re-upgrade with an order in flight, including old quote, buy, resume and terminal claim. New actions fail closed on the old service. For extension rollback, save work, close editors, replace unpacked files in place with the original verified ZIP and reload the extension in the same profile. Never clear installation storage.
+
+### Interpretation and limitations
+
+Only explicit confirmation requests expiry. An open session remains resumable. Signed replies and the local generation bind the action and browser locks serialize local changes. Server-side transaction locks arbitrate old clients and new claims. A verified payment reuses settlement and wins over restoration. A missing order requires a durable guard. A missing stored session is looked up by original order reference within the creation window, never recreated on resume. Ambiguous or paginated lookups and uncertain payment state retain pending protection. Retry after reconciliation or an authoritative webhook. No assurance of immediate resolution during a provider outage. Restoring an unknown code after cancellation leaves correction available. The pending cancellation marker survives interruption without saving the competing code. A profile that is closed mid-flow may require code re-entry. Tests did not charge a real card, inspect a new live receipt, run native Windows, or force an outage or rollback on production. No customer test slots were released.
+
+### Additional browser fault checks
+
+The interrupted mode of tests/paintx/checkout-browser.cjs simulated a failed tabs.create on a new sandbox buy. The initial harness lacked the original session comparison value and the first network interception method could not reach the proxy. Both stopped test sessions were explicitly cancelled from their original disposable profiles. The final harness captured the authenticated initial response in memory and used the browser transport. Ran `node tests/paintx/checkout-browser.cjs /tmp/g1sblast interrupted` with an extracted build matching the packaged client sources. Restart resumed the identical hosted session, tampered signed cancellation replies and replayed replies were rejected, then a second restart and fresh signed inspection cleared the confirmed expired session. Final read-only check showed no pending sandbox orders. The two controlled test-mode purchases accounted for six sandbox activations across the two qualification runs (12 to 18). Existing live slots stayed at zero.
+
+### Historical checkpoint log
+
+The dated sequence below describes work at earlier revisions, including temporary failures and requests for follow-up. The final results above supersede those interim statuses.
 
 Qualified release 2bfc56ee5bd7ba847a5982eb2f04c83ef09f330a reproduced the 123-file production ZIP from eee5263 with SHA-256 038e3f06158940957db093e163709a8afbbad33c12a21c354f7f85a1f473e908 in a detached clean build. Differences are documentation, backend and tests. Restored missing pre-chrome-reconfiguration branch and annotated tag at 2bfc56e. Work order revision bad6e54 changes only AGENTS.md and SEMI-FINALS-CODEX-REQUEST.md.
 
