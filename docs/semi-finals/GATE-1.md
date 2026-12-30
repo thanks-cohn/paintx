@@ -40,7 +40,7 @@ node tests/paintx/checkout.mjs
 node tests/paintx/checkout.mjs --simulate-live
 ```
 
-Clean install and lint passed. Production dependency audit reported zero known vulnerabilities. Three webpack performance warnings. The packaging audit checked 37 production dependency records, 123 files, pinned live host, price and root, CSP and forbidden material. All six source suites passed including 106 entitlement decisions. The extracted extension passed first-install and restart, four viewport and zoom cases, offline import, edit, history, crop, rotation, text, PNG/JPEG/WebP, project reopen, separate tabs, both skins and 60 mascot renders. Premium fixture and sandbox checks are detailed below. No live payment, refund, new live activation or live paid email test in this gate.
+Clean install and lint passed. Production dependency audit reported zero known vulnerabilities. Three webpack performance warnings. The packaging audit checked 37 production dependency records, 123 files, pinned live host, price and root, CSP and forbidden material. All six source suites passed including 106 entitlement decisions. The extracted extension passed first-install and restart, four viewport and zoom cases, offline import, edit, history, crop, rotation, text, PNG/JPEG/WebP, project reopen, separate tabs, both skins and 60 mascot renders. The four notification comparisons matched screenshots, layout, motion, dismissal and timers in both skins at 1280 and 533 pixels. Premium fixture and sandbox checks are detailed below. No live payment, refund, new live activation or live paid email test in this gate.
 
 ### Backend and rollback
 
@@ -55,6 +55,8 @@ Only explicit confirmation requests expiry. An open session remains resumable. S
 ### Additional browser fault checks
 
 The interrupted mode of tests/paintx/checkout-browser.cjs simulated a failed tabs.create on a new sandbox buy. The initial harness lacked the original session comparison value and the first network interception method could not reach the proxy. Both stopped test sessions were explicitly cancelled from their original disposable profiles. The final harness captured the authenticated initial response in memory and used the browser transport. Ran `node tests/paintx/checkout-browser.cjs /tmp/g1sblast interrupted` with an extracted build matching the packaged client sources. Restart resumed the identical hosted session, tampered signed cancellation replies and replayed replies were rejected, then a second restart and fresh signed inspection cleared the confirmed expired session. Final read-only check showed no pending sandbox orders. The two controlled test-mode purchases accounted for six sandbox activations across the two qualification runs (12 to 18). Existing live slots stayed at zero.
+
+The final sandbox query showed three slots per controlled paid test order and one successful mail attempt each. No inbox access assumed. The owner verification step is still open.
 
 ### Historical checkpoint log
 
