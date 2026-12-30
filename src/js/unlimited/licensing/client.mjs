@@ -41,7 +41,7 @@ export async function rpc(p, k, action, code, offer, transport = fetch) {
   if (offer) body.offer = offer;
   const packet = await seal(body, k.privateKey);
   // Keep the qualified issuer and installation keys for both sandbox catalogs.
-  const sale = action === 'quote' || action === 'buy';
+  const sale = ['quote','buy','resume','cancel','inspect'].includes(action);
   const endpoint = sale && p.mode === 'sandbox' && p.candidate ? new URL('paintx-sandbox-299', p.issuer).href : p.issuer;
   const r = await transport(endpoint, {
     method: 'POST',
@@ -67,11 +67,36 @@ export async function rpc(p, k, action, code, offer, transport = fetch) {
   if (action === 'enroll' || action === 'claim') k.admission = data;
   return { ...out, certificate: data.certificate };
 }
-async function run(p, action, arg) {
+export function checkPrice(p, v, resume) {
+  need(v.currency === 'usd' && ((v.amount === 299 && v.price === p.price) ||
+    (p.mode === 'sandbox' && resume && v.amount === 599 && v.price === p.previousPrice)), 'REQUOTE');
+}
+// A non-secret generation survives restarts. Legacy pending records get a
+// generation under the same lock; the original signed code still binds the order.
+async function retire(db,k) {
+  delete k.recoveryCode;
+  delete k.checking;
+  k.pending = false;
+  k.next = 0;
+  k.attempt = crypto.randomUUID();
+  await db.write(k);
+}
+export async function localState() {
+  const db = await keyStore(licensingProfile);
+  try {
+    const k = await db.read();
+    return {pending:!!k?.pending, attempt:k?.attempt};
+  } finally {
+    db.close();
+  }
+}
+async function run(p, action, arg, notify) {
+  if (action === 'redeem') need(/^PDX-[A-Za-z0-9_-]{43}$/.test(arg.code), 'INVALID');
   const db = await keyStore(p);
   try {
     const k = (await db.read()) || (await pair());
     need(k.privateKey.extractable === false);
+    k.attempt ??= crypto.randomUUID();
     if (!k.recoveryCode) k.recoveryCode = 'PDX-' + b64(crypto.getRandomValues(new Uint8Array(32)));
     await db.write(k);
     if (action === 'id') return thumb(k.jwk);
@@ -111,74 +136,132 @@ async function run(p, action, arg) {
       );
       return k.recoveryCode;
     }
-    if (action === 'quote' || action === 'buy') {
-      // A stale editor tab must not silently turn a new buy into a retry.
-      need(!!k.pending === !!arg?.resume, 'PENDING');
-      need(!k.saved, 'REVIEW');
+    const attempt = k.attempt;
+    const pending = {pending:true, attempt};
+    const recovery = async () => hex(await sha(utf8(k.recoveryCode)));
+    const view = () => arg?.attempt === attempt;
+    const redeem = action === 'redeem';
+    if (redeem) {
+      need(/^PDX-[A-Za-z0-9_-]{43}$/.test(arg.code), 'INVALID');
+      need(view() && arg.current(), 'STALE');
+      if (k.saved) need(arg.code === k.recoveryCode, 'REVIEW');
+      if (k.pending && arg.code !== k.recoveryCode) return { ...pending, confirm:true };
     }
+    if (action === 'quote') {
+      need(!k.saved && !k.pending && view(), 'STALE');
+      const v = await rpc(p, k, 'quote');
+      checkPrice(p, v, false);
+      await db.write(k);
+      return { resume:false, attempt, issuer:p.issuer, amount:v.amount, price:v.price, currency:v.currency };
+    }
+    if (action === 'buy') {
+      need(!k.pending && !k.saved && view() && !arg.resume, 'STALE');
+      need(arg.issuer === p.issuer, 'REQUOTE');
+      checkPrice(p,arg,false);
+      k.pending = true;
+      k.next = now() + 10;
+      await db.write(k);
+      notify();
+      const result = await rpc(p, k, 'buy', k.recoveryCode, arg);
+      // Legacy servers bind the signed response to this unique buy request.
+      if (result.recovery !== undefined) need(result.recovery === await recovery(), 'UNCERTAIN');
+      await db.write(k);
+      await chrome.tabs.create({ url: checkout(result.url, p.mode) });
+      return pending;
+    }
+    const explicit = action === 'cancel' || action === 'resume';
+    if (explicit) need(view() && k.pending && !k.saved && (!arg.current || arg.current()), 'STALE');
     if (action === 'status' || action === 'tick') {
       if (claims && claims.refresh_after > now())
         return { verified: true, expires: claims.exp };
-      if (k.next > now())
+      if (k.next > now() && action === 'tick')
         return claims
           ? { verified: true, expires: claims.exp, offline: true }
-          : { verified: false, pending: !!k.pending, unavailable: !!k.saved };
+          : { verified: false, pending: !!k.pending, unavailable: !!k.saved, attempt };
     }
-    if (action === 'buy') {
-      need(arg?.issuer === p.issuer, 'REQUOTE');
-      need(!k.saved, 'REVIEW');
-      k.pending = true;
-      await db.write(k);
+    let code = redeem ? arg.code : k.recoveryCode;
+    let cleared = false;
+    if (k.pending && (explicit || k.checking)) {
+      const check = async operation => {
+        const r = await rpc(p, k, operation, k.recoveryCode);
+        need(r.recovery === await recovery() &&
+          [r.paid,r.active,r.expired,r.unresolved].filter(v => v === true).length === 1, 'UNCERTAIN');
+        return r;
+      };
       let result;
       try {
-        result = await rpc(p, k, 'buy', k.recoveryCode, arg);
-      } catch (e) {
-        if (!arg.resume && ['REQUOTE', 'DENIED', 'CLOSED'].includes(e.message)) {
-          k.pending = false;
-          await db.write(k);
+        if (k.checking) result = await check('inspect');
+        if (!result || ((result.active || (result.unresolved && action === 'cancel')) && explicit && (!arg.current || arg.current()))) {
+          if (action === 'cancel') {
+            k.checking = true;
+            await db.write(k);
+            if (!arg.current()) throw Error('STALE');
+          }
+          result = await check(action);
         }
-        throw e;
+        need(!result.unresolved, 'UNCERTAIN');
+      } catch {
+        k.next = now() + 15;
+        await db.write(k);
+        throw Error('UNCERTAIN');
       }
-      await db.write(k);
-      await chrome.tabs.create({ url: checkout(result.url, p.mode) });
-      return { verified: false, pending: true };
+      if (result.expired === true) {
+        await retire(db,k);
+        cleared = action === 'cancel';
+        if (!cleared || !arg.code || !arg.current()) return { cleared, expired:true };
+        code = arg.code;
+      } else {
+        delete k.checking;
+        k.next = now() + 10;
+        await db.write(k);
+        if (result.active === true) {
+          if (action === 'resume') {
+            checkPrice(p,result,true);
+            await chrome.tabs.create({url:checkout(result.url,p.mode)});
+          }
+          return {...pending, uncertain:action === 'cancel'};
+        }
+        // Payment won. Only claim the original purchase.
+        code = k.recoveryCode;
+      }
     }
-    if (action === 'quote') {
-      const v = await rpc(p, k, 'quote', k.pending ? k.recoveryCode : undefined);
-      need(v.currency === 'usd' && ((v.amount === 299 && v.price === p.price) ||
-        (p.mode === 'sandbox' && k.pending && v.amount === 599 && v.price === p.previousPrice)), 'REQUOTE');
-      await db.write(k);
-      return { resume: !!k.pending, issuer: p.issuer, amount: v.amount, price: v.price, currency: v.currency };
-    }
-    const code = action === 'redeem' ? arg : k.recoveryCode;
-    if (action === 'redeem' && k.pending) need(code === k.recoveryCode, 'PENDING');
-    if (action === 'redeem' && k.saved) need(code === k.recoveryCode, 'REVIEW');
     need(/^PDX-[A-Za-z0-9_-]{43}$/.test(code), 'INVALID');
     try {
+      if (cleared) {
+        const latest = await db.read();
+        need(latest.attempt === k.attempt && !latest.pending && !latest.saved, 'STALE');
+      }
+      if ((redeem || cleared) && !arg.current()) return {cleared};
       const result = await rpc(p, k, 'claim', code);
       // Only a signed, installation-bound terminal expiry can release an abandoned attempt.
-      if (result.expired && k.pending && !k.saved && action !== 'redeem') {
-        k.pending = false;
-        k.next = 0;
-        delete k.recoveryCode;
-        await db.write(k);
+      if (result.expired === true && k.pending && !k.saved) {
+        // The original sandbox claim endpoint signs only the request nonce.
+        // Confirm the exact attempt on the sale endpoint before retiring it.
+        const proof = result.recovery === undefined ? await rpc(p,k,'inspect',code) : result;
+        need(proof.expired === true && proof.recovery === await recovery(), 'UNCERTAIN');
+        await retire(db,k);
         return { verified: false, error: 'Unpaid checkout expired. Unlock DearPaint+ to start again.' };
       }
       const issued = await authorized(p, result, k);
       need(issued.recovery_hash === hex(await sha(utf8(code))));
       if (k.saved) need(k.saved.license === result.license && k.saved.activation === result.activation);
       delete k.transition;
+      k.attempt = crypto.randomUUID();
       k.saved = result;
       k.assignment = result.until;
       k.pending = false;
       k.recoveryCode = code;
       k.next = 0;
       await db.write(k);
-      return { verified: true, expires: issued.exp };
+      return { verified: true, expires: issued.exp, cleared };
     } catch (e) {
-      if (action !== 'redeem' || (k.saved && ['REVIEW','REVOKED','SLOTS','DENIED'].includes(e.message))) {
+      if (e.message === 'STALE') throw e;
+      if (cleared || (redeem && !k.pending && !k.saved)) {
+        throw Object.assign(Error(['SLOTS','REVOKED'].includes(e.message) ? e.message : 'CORRECT'), {cleared});
+      }
+      if (!redeem || k.saved) {
         k.next = now() + (k.pending ? 10 : 900);
-        if (['DENIED', 'REVOKED', 'SLOTS', 'REVIEW'].includes(e.message)) {
+        if (e.message === 'REVOKED' || e.transition) {
           if (e.transition) k.transition = {
             kind:e.transition, checkedAt:e.checkedAt,
             ...(e.transition==='disputed' && {license:k.saved?.license ?? k.transition?.license})
@@ -189,7 +272,7 @@ async function run(p, action, arg) {
         await db.write(k);
         if (k.saved && claims)
           return { verified: true, expires: claims.exp, offline: true };
-        if (k.pending && e.message === 'PENDING') return { verified: false, pending: true };
+        if (k.pending && e.message === 'PENDING') return pending;
       }
       throw e;
     }
@@ -198,12 +281,12 @@ async function run(p, action, arg) {
   }
 }
 
-export function license(action, arg) {
+export function license(action, arg, notify = () => {}) {
   return navigator.locks.request('paintx-licensing', async () => {
     // Installation IDs can be shared with the sandbox operator before trust is configured.
     if (action === 'id') return run(licensingProfile ?? { mode: 'sandbox' }, action);
     need(licensingProfile, 'CLOSED');
-    return run(licensingProfile, action, arg);
+    return run(licensingProfile, action, arg, notify);
   });
 }
 
@@ -222,11 +305,12 @@ export async function cachedLicense() {
   }
 }
 
-export function openCheckout(resume, perform = license) {
+export function openCheckout(resume, perform = license, attempt, notify) {
   return navigator.locks.request('paintx-checkout', { ifAvailable: true }, async lock => {
     need(lock, 'BUSY');
-    const offer = await perform('quote', { resume });
-    need((offer.amount === 299 || (licensingProfile.mode === 'sandbox' && resume && offer.amount === 599 && offer.price === licensingProfile.previousPrice)) && offer.currency === 'usd' && offer.resume === resume, 'REQUOTE');
-    return perform('buy', offer);
+    if (resume) return perform('resume', { resume, attempt });
+    const offer = await perform('quote', { resume, attempt });
+    need(offer.amount === 299 && offer.currency === 'usd' && !offer.resume && offer.attempt === attempt, 'REQUOTE');
+    return perform('buy', offer, notify);
   });
 }

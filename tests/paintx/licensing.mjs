@@ -61,7 +61,7 @@ assert.ok(await response(p, reply, enrollment.body.request, installation, 1));
 await assert.rejects(response(p, reply, crypto.randomUUID(), installation, 1));
 console.log('Closed checkout and signed request-bound enrollment checks passed');
 
-const { openCheckout } = await import('../../src/js/unlimited/licensing/client.mjs');
+const { openCheckout, checkPrice } = await import('../../src/js/unlimited/licensing/client.mjs');
 const calls = [];
 const resumeCheckout = async (action, arg) => {
 	calls.push(action);
@@ -69,7 +69,7 @@ const resumeCheckout = async (action, arg) => {
 	return { amount: 299, currency: 'usd', resume: true };
 };
 await openCheckout(true, resumeCheckout);
-assert.deepEqual(calls, ['quote', 'buy']);
+assert.deepEqual(calls, ['resume']);
 await assert.rejects(openCheckout(false, async () => ({
 	amount: 699, currency: 'usd', resume: false,
 })), /REQUOTE/);
@@ -104,9 +104,9 @@ async function admissionFixture({ developer, enabled, listed, mode = 'sandbox', 
 	const fixtureProduct = livemode ? 'dearpaint_plus_lifetime' : 'prod_fixture';
 	const cert = await seal({ ...certificate.body, kid: mode+'-es256-v1', env: mode }, root.privateKey);
 	const seen = new Set();
-	let stripeCalls = 0;
+	let stripeCalls = 0, order, session, creates = 0;
 	const app = service({
-		p: profile, key: signer.privateKey, certificate: cert, enabled, publicAdmission,
+		keks:{v1:'A'.repeat(43)}, version:'v1', p: profile, key: signer.privateKey, certificate: cert, enabled, publicAdmission,
 		successUrl: 'https://dearpaint.online/', cancelUrl: 'https://dearpaint.online/',
 		sandboxDeveloperAdmission: developer, account: 'fixture', price: fixturePrice,
 		product: fixtureProduct, amount: 299,
@@ -122,15 +122,23 @@ async function admissionFixture({ developer, enabled, listed, mode = 'sandbox', 
 			seen.add(args[0]);
 		}
 		if (pending && (sql.includes('licensing.slots') || sql.includes('legacy_installations'))) return [];
-		if (pending && sql.startsWith('select * from licensing.orders')) return [{
-			id:'order', issuer:profile.issuer, price:fixturePrice, amount:299, state:'pending',
-			recovery:pending, created:new Date().toISOString(),
-		}];
+		if (pending && sql.startsWith('with created')) {
+			order = {id:args[0], fp:args[2], issuer:profile.issuer, price:fixturePrice, amount:299,
+				state:'pending', recovery:pending, created:new Date().toISOString()};
+			return [order];
+		}
+		if (pending && sql.startsWith('update licensing.orders')) order.session = args[0];
+		if (pending && sql.startsWith('select * from licensing.orders')) return order ? [order] : [];
 		if (sql.includes('orders')) return [{ state: 'expired', fp: claims.cnf }];
 		return [{}];
 	}, async (path, form, idempotency) => {
 		stripeCalls++;
+		if (session && path === 'checkout/sessions/'+session.id) return session;
+		if (session && path.endsWith('/line_items?limit=2')) return {has_more:false,data:[{
+			quantity:1,price:{id:fixturePrice,product:fixtureProduct,livemode},amount_total:299,currency:'usd',
+		}]};
 		if (path === 'checkout/sessions') {
+			assert.equal(++creates,1);
 			assert.equal(form['managed_payments[enabled]'], livemode ? 'false' : undefined);
 			assert.equal(form['payment_method_types[0]'], 'card');
 			assert.equal(form['line_items[0][price]'], fixturePrice);
@@ -138,9 +146,9 @@ async function admissionFixture({ developer, enabled, listed, mode = 'sandbox', 
 			assert.equal(form.mode, 'payment');
 			assert.equal(form.success_url, 'https://dearpaint.online/');
 			assert.equal(form.cancel_url, form.success_url);
-			assert.equal(idempotency, livemode ? 'paintx-live-standard-v1-order' : 'paintx-sandbox-order');
+			assert.equal(idempotency, (livemode ? 'paintx-live-standard-v1-' : 'paintx-sandbox-')+order.id);
 			const id = livemode ? 'cs_live_fixture' : 'cs_test_fixture';
-			return {id, livemode, mode:'payment', client_reference_id:'order', amount_total:299,
+			return session = {id, livemode, mode:'payment', client_reference_id:order.id, amount_total:299,
 				currency:'usd', status:'open', payment_status:'unpaid', url:'https://checkout.stripe.com/c/pay/'+id};
 		}
 		return {
@@ -206,20 +214,20 @@ for (const override of [{id:'price_wrong'}, {unit_amount:599}, {currency:'eur'},
 console.log('Incorrect catalog ID, amount, currency, mode and cadence rejected');
 const { licensingProfile } = await import('../../src/js/unlimited/licensing/release-profile.mjs');
 const previous = { price: licensingProfile.previousPrice, amount: 599, currency: 'usd' };
-await openCheckout(true, async () => ({...previous, resume:true}));
+checkPrice(licensingProfile,previous,true);
 await assert.rejects(openCheckout(false, async () => ({...previous, resume:false})), /REQUOTE/);
-await assert.rejects(openCheckout(true, async () => ({...previous, price:licensingProfile.price, resume:true})), /REQUOTE/);
+assert.throws(()=>checkPrice(licensingProfile,{...previous,price:licensingProfile.price},true), /REQUOTE/);
 console.log('Previous sandbox price limited to matched resumes');
 
 
-// A previously rejected Checkout request must retry the same order with the correct mode-specific form.
+// Only the initial request creates a session. Old-client retries must reuse it.
 const {hex, sha, utf8} = await import('../../src/js/unlimited/licensing/premium-crypto.mjs');
 for (const mode of ['sandbox','live']) {
 	const pending = hex(await sha(utf8(fixtureCode)));
 	const f = await admissionFixture({mode, enabled:true, listed:true, pending});
 	for (let attempt=0; attempt<2; attempt++) {
 		const packet = await seal({...(await request('buy')).body, env:mode, code:fixtureCode,
-			offer:{price:fixturePrice, amount:299, currency:'usd', resume:true}}, installation.privateKey);
+			offer:{price:fixturePrice, amount:299, currency:'usd', resume:attempt>0}}, installation.privateKey);
 		const result = await f.app.call(packet);
 		assert.equal(checkout(result.reply.body.url, mode),result.reply.body.url);
 	}

@@ -110,24 +110,24 @@ export function service(
   async function start(fp, recovery, code, offer) {
     if (!live) need(!(await one('select 1 from licensing.legacy_installations where fp=$1', fp)), 'REVIEW');
     need(!(await one('select 1 from licensing.slots where fp=$1 and active', fp)), 'REVIEW');
-    const current = await quote();
     let a = await one("select * from licensing.orders where fp=$1 and state in ('pending','paid')", fp);
-    if (offer?.resume) {
-      need(a && a.state === 'pending' && a.recovery === recovery, 'REVIEW');
-      need(offer.price === a.price && offer.amount === a.amount && offer.currency === 'usd', 'REQUOTE');
-    } else
-      need(
-        offer?.price === current.price && offer.amount === current.amount && offer.currency === 'usd',
-        'REQUOTE',
-      );
+    if (offer?.resume || a) {
+      need(a && a.recovery === recovery && a.state === 'pending', 'REVIEW');
+      need(offer?.price === a.price && offer.amount === a.amount && offer.currency === 'usd', 'REQUOTE');
+      const result = await reconcile(fp, recovery, 'resume');
+      need(result.url, 'PENDING');
+      return result;
+    }
+    const current = await quote();
+    need(offer?.price === current.price && offer.amount === current.amount && offer.currency === 'usd', 'REQUOTE');
     if (!a) {
       const id = uuid(),
         cipher = await crypt(id, code);
       // A single statement commits escrow before any Stripe request.
-      await q(
+      const created = await one(
         `with created as (insert into licensing.orders(id,issuer,fp,recovery,price,amount)
  values($1,$2,$3,$4,$5,$6) on conflict do nothing returning id)
- insert into licensing.mail(id,cipher) select id,$7 from created`,
+ insert into licensing.mail(id,cipher) select id,$7 from created returning id`,
         id,
         iss,
         fp,
@@ -136,6 +136,7 @@ export function service(
         amount,
         cipher,
       );
+      need(created?.id === id, 'PENDING');
       a = await one('select * from licensing.orders where fp=$1 and recovery=$2', fp, recovery);
     }
     need(
@@ -195,6 +196,101 @@ export function service(
     );
     return { url };
   }
+  async function sessionFor(a) {
+    let id = a.session;
+    if (!id) {
+      // A lost create reply is not permission to create again. Recover only a
+      // unique Stripe match in the original creation window, never infer absence.
+      const from = Math.floor(Date.parse(a.created) / 1000) - 120;
+      const list = await stripe('checkout/sessions?limit=100&created[gte]=' + from +
+        '&created[lte]=' + (from + 86400));
+      const matches = list.data.filter(s => s.client_reference_id === a.id);
+      need(!list.has_more && matches.length === 1 && matches[0].metadata?.purpose === 'paintx-' + p.mode, 'PENDING');
+      id = matches[0].id;
+    }
+    need(sessionId(id));
+    const s = await stripe('checkout/sessions/' + id);
+    need(s.id === id && s.livemode === live && s.mode === 'payment' &&
+      s.client_reference_id === a.id && s.amount_total === a.amount && s.currency === 'usd');
+    await verifyItems(a, id);
+    if (!a.session) {
+      need(await one("update licensing.orders set session=$1 where id=$2 and state='pending' and (session is null or session=$1) returning id", id, a.id));
+      a.session = id;
+    }
+    return s;
+  }
+
+  async function expired(a, s) {
+    need(s.id === a.session && s.client_reference_id === a.id && s.livemode === live &&
+      s.mode === 'payment' && s.currency === 'usd' && s.amount_total === a.amount &&
+      s.status === 'expired' && s.payment_status === 'unpaid' && !a.payment && !a.license);
+    if (s.payment_intent) {
+      need(/^pi_[a-zA-Z0-9]+$/.test(s.payment_intent));
+      const pi = await stripe('payment_intents/' + s.payment_intent);
+      need(pi.id === s.payment_intent && pi.livemode === live && pi.status === 'canceled' && pi.amount_received === 0);
+    }
+    need(await one(
+      "update licensing.orders set state='expired',session=$2 where id=$1 and state in ('pending','expired') and (session is null or session=$2) and payment is null and license is null returning id",
+      a.id, s.id));
+  }
+
+  async function reconcile(fp, recovery, action) {
+    const a = await one('select * from licensing.orders where recovery=$1', recovery);
+    if (!a) {
+      if (action !== 'cancel' && !(await one('select 1 from licensing.abandoned where fp=$1 and recovery=$2', fp, recovery)))
+        return { unresolved:true };
+      if (action === 'cancel')
+        await q('insert into licensing.abandoned(fp,recovery) values($1,$2) on conflict do nothing', fp, recovery);
+      return { expired:true };
+    }
+    need(a.fp === fp && a.issuer === iss && !a.legacy, 'PENDING');
+    if (a.state === 'expired') return { expired:true };
+    need(a.state === 'pending' || a.state === 'paid', 'PENDING');
+    await identity();
+    let s = await sessionFor(a);
+    if (s.status === 'open' && s.payment_status === 'unpaid' && a.state === 'pending') {
+      if (s.payment_intent) {
+        need(/^pi_[a-zA-Z0-9]+$/.test(s.payment_intent));
+        const pi = await stripe('payment_intents/' + s.payment_intent);
+        need(pi.id === s.payment_intent && pi.livemode === live && pi.amount_received === 0 &&
+          ['requires_payment_method','canceled'].includes(pi.status), 'PENDING');
+      }
+      if (action !== 'cancel') {
+        need(new URL(s.url).pathname.endsWith('/pay/' + s.id));
+        const url = checkout(s.url, p.mode);
+        return { active:true, price:a.price, amount:a.amount, currency:s.currency,
+          ...(action === 'resume' ? {url} : {}) };
+      }
+      try {
+        await stripe('checkout/sessions/' + s.id + '/expire', {}, 'expire-' + a.id);
+      } catch {
+        // The POST may have committed, timed out or lost to a payment.
+      }
+      s = await sessionFor(a);
+    }
+    if (s.status === 'expired') {
+      await expired(a,s);
+      return { expired:true };
+    }
+    need(s.status === 'complete' && s.payment_status === 'paid', 'PENDING');
+    const payment = await paid(a, true);
+    await settle(a, payment, null);
+    return { paid:true };
+  }
+  async function verifyItems(a, id) {
+    const list = await stripe('checkout/sessions/' + id + '/line_items?limit=2'),
+      item = list.data[0];
+    need(
+      list.has_more === false &&
+        list.data.length === 1 &&
+        item.quantity === 1 &&
+        item.price.id === a.price &&
+        item.price.product === product &&
+        item.price.livemode === live &&
+        item.currency === 'usd' &&
+        item.amount_total === a.amount,
+    );
+  }
   async function paid(a, inspect = false) {
     need(a.issuer === iss && sessionId(a.session));
     const s = await stripe('checkout/sessions/' + a.session);
@@ -210,18 +306,7 @@ export function service(
         /^pi_[a-zA-Z0-9]+$/.test(s.payment_intent) &&
         (!a.payment || a.payment === s.payment_intent),
     );
-    const list = await stripe('checkout/sessions/' + a.session + '/line_items?limit=2'),
-      item = list.data[0];
-    need(
-      list.has_more === false &&
-        list.data.length === 1 &&
-        item.quantity === 1 &&
-        item.price.id === a.price &&
-        item.price.product === product &&
-        item.price.livemode === live &&
-        item.currency === 'usd' &&
-        item.amount_total === a.amount,
-    );
+    await verifyItems(a, a.session);
     const intent = await stripe('payment_intents/' + s.payment_intent + '?expand%5B%5D=latest_charge'),
       c = intent.latest_charge;
     need(
@@ -343,23 +428,8 @@ export function service(
     }
     need(current.client_reference_id === a.id && a.issuer === iss);
     if (current.status === 'expired' && current.payment_status === 'unpaid') {
-      if (current.payment_intent) {
-        need(/^pi_[a-zA-Z0-9]+$/.test(current.payment_intent));
-        const pi = await stripe('payment_intents/' + current.payment_intent);
-        need(
-          pi.id === current.payment_intent &&
-            pi.livemode === live &&
-            pi.status === 'canceled' &&
-            pi.amount_received === 0,
-        );
-      }
-      need(
-        await one(
-          "update licensing.orders set state='expired',session=$2 where id=$1 and state in ('pending','expired') and (session is null or session=$2) returning id",
-          a.id,
-          sid,
-        ),
-      );
+      await verifyItems(a, sid);
+      await expired(a, current);
       return finish('expired');
     }
     if (current.payment_status !== 'paid') {
@@ -369,18 +439,22 @@ export function service(
     const { s, outcome } = await paid(a, true);
     if (!checkoutEvent || (ev.type === 'checkout.session.completed' && obj.payment_status === 'paid'))
       need(s.payment_intent === obj.payment_intent);
+    await settle(a, {s, outcome}, e.id);
+  }
+  async function settle(a, {s, outcome}, event) {
     // Event order is never authority. A later win can restore the original license.
     need(
       await one(
         `with settled as (update licensing.orders set session=$4,payment=$1,
       license=case when $5='eligible' then coalesce(license,gen_random_uuid()) else license end,state='paid'
       where id=$2 and (session is null or session=$4) and (state='pending' or (state='paid' and payment=$1)) returning id),
-      queued as (update licensing.mail set ready=($5='eligible') where id in(select id from settled) and not sent)
-      update licensing.events set done=true,outcome=$5 where id=$3 and exists(select from settled) returning id`,
+      queued as (update licensing.mail set ready=($5='eligible') where id in(select id from settled) and not sent),
+      recorded as (update licensing.events set done=true,outcome=$5 where id=$3 and exists(select from settled))
+      select id from settled`,
         s.payment_intent,
         a.id,
-        e.id,
-        sid,
+        event,
+        s.id,
         outcome,
       ),
     );
@@ -440,13 +514,13 @@ select o.*,j.cipher from job j join licensing.orders o using(id) where o.state='
     );
     const publiclyAdmitted = live && publicAdmission === true;
     // Enrollment is also the first step of recovery. It never authorizes a sale.
-    const recoveryRequest = ['enroll', 'claim'].includes(b.action);
+    const recoveryRequest = ['enroll', 'claim', 'inspect', 'resume', 'cancel'].includes(b.action);
     if (!recoveryRequest && !live) need(enabled === true, 'CLOSED');
     need(allowed || publiclyAdmitted || developer || recoveryRequest, 'DENIED');
     if (publiclyAdmitted || developer || recoveryRequest) {
       const prefix = live ? '' : 'sb:';
       const limited = live ? 'DENIED' : 'UNAVAILABLE';
-      need(['enroll', 'quote', 'buy', 'claim'].includes(b.action));
+      need(recoveryRequest || ['quote', 'buy'].includes(b.action));
       // Global budget first, then fingerprint budget; distinct action buckets protect recovery.
       const group = b.action === 'claim' ? 'claim' : 'checkout';
       const global = await one(
@@ -488,11 +562,13 @@ select o.*,j.cipher from job j join licensing.orders o using(id) where o.state='
     } else if (b.action !== 'enroll') {
       need(/^PDX-[A-Za-z0-9_-]{43}$/.test(b.code));
       const recovery = hex(await sha(utf8(b.code)));
-      if (b.action === 'buy') data = await start(fp, recovery, b.code, b.offer);
+      if (['inspect','resume','cancel'].includes(b.action))
+        data = { ...await reconcile(fp, recovery, b.action), recovery };
+      else if (b.action === 'buy') data = { ...await start(fp, recovery, b.code, b.offer), recovery };
       else {
         need(b.action === 'claim');
         const a = await one('select * from licensing.orders where recovery=$1', recovery);
-        if (a?.state === 'expired' && a.fp === fp) data = { expired: true };
+        if (a?.state === 'expired' && a.fp === fp) data = { expired: true, recovery };
         else {
           need(a?.state === 'paid', 'PENDING');
           await identity();

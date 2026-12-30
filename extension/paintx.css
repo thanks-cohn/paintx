@@ -115,3 +115,7 @@ body.theme-dark[data-skin=floppy] {
 #dp-mascot {position:fixed;left:4px;bottom:8px;pointer-events:none;image-rendering:auto}
 [data-skin=floppy] #dp-mascot {image-rendering:pixelated}
 #dp-mascot[hidden] {display:none}
+@media(max-width:650px){
+	body[data-skin]:has(#dp-cancel:not([hidden])) .px-actions {left:4px;flex-wrap:wrap;justify-content:center}
+	body[data-skin]:has(#dp-cancel:not([hidden])) .wrapper {top:142px}
+}
