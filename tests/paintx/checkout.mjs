@@ -25,13 +25,15 @@ try {
 		await db.begin(tx=>tx.unsafe(migration.replace(/^begin;|commit;\s*$/gm,'').replace('create role paintx_licensing_runtime nologin;', '')));
 	}
 	const root = await pair(), signer = await pair();
-	const p = profile('sandbox','abcdefghijklmnopqrst',root.jwk);
+	// Mode only changes isolated fixtures. All Stripe calls use the in-memory adapter below.
+	const livemode = process.argv.includes('--simulate-live');
+	const p = profile(livemode ? 'live' : 'sandbox','abcdefghijklmnopqrst',root.jwk);
 	const certificate = await seal({kind:'leaf',iss:p.issuer,aud:audience,env:p.mode,seq:1,
-		kid:'sandbox-es256-v1',start:now()-100,end:now()+400000,jwk:signer.jwk},root.privateKey);
-	const account='fixture', product='prod_fixture', price='price_fixture', hook='whsec_'+crypto.randomUUID();
+		kid:p.mode+'-es256-v1',start:now()-100,end:now()+400000,jwk:signer.jwk},root.privateKey);
+	const account='fixture', product=livemode?'dearpaint_plus_lifetime':'prod_fixture', price='price_fixture', hook='whsec_'+crypto.randomUUID();
 	const config = {account,product,price,p,certificate,key:signer.privateKey,amount:299,enabled:true,
-		sandboxDeveloperAdmission:true,keks:{v1:b64(crypto.getRandomValues(new Uint8Array(32)))},version:'v1',hooks:[hook]};
-	await db`insert into licensing.origin(issuer,mode,account,product) values(${p.issuer},'sandbox',${account},${product})`;
+		sandboxDeveloperAdmission:!livemode,publicAdmission:livemode,keks:{v1:b64(crypto.getRandomValues(new Uint8Array(32)))},version:'v1',hooks:[hook]};
+	await db`insert into licensing.origin(issuer,mode,account,product) values(${p.issuer},${p.mode},${account},${product})`;
 	const offer={amount:299,price,currency:'usd'};
 	const code = () => 'PDX-'+b64(crypto.getRandomValues(new Uint8Array(32)));
 	const sessions=[], events=new Map(), mail=new Set();
@@ -42,24 +44,24 @@ try {
 	}
 	async function stripe(path,form,key) {
 		if (path==='account') return {id:account};
-		if (path==='balance') return {livemode:false};
-		if (path.startsWith('prices/')) return {id:price,product,livemode:false,active:true,
+		if (path==='balance') return {livemode};
+		if (path.startsWith('prices/')) return {id:price,product,livemode,active:true,
 			unit_amount:299,currency:'usd',type:'one_time',billing_scheme:'per_unit'};
-		if (path.startsWith('products/')) return {id:product,livemode:false,active:true};
+		if (path.startsWith('products/')) return {id:product,livemode,active:true};
 		if (path.startsWith('events/')) return events.get(path.split('/')[1]);
 		if (path.startsWith('payment_intents/')) {
 			const id=path.split('/')[1].split('?')[0];
-			return {id,livemode:false,status:intentStatus,customer:'fixture',amount_received:299,currency:'usd',
-				latest_charge:{paid:true,livemode:false,payment_intent:id,amount:299,currency:'usd',
+			return {id,livemode,status:intentStatus,customer:'fixture',amount_received:299,currency:'usd',
+				latest_charge:{paid:true,livemode,payment_intent:id,amount:299,currency:'usd',
 					refunded:fault==='refund',amount_refunded:fault==='refund'?299:0,disputed:false}};
 		}
 		if (path==='checkout/sessions') {
 			posts++;
 			if (fault==='before') throw Error('offline');
-			const id='cs_test_'+sessions.length;
+			const id=(livemode?'cs_live_':'cs_test_')+sessions.length;
 			const session={id,mode:'payment',client_reference_id:form.client_reference_id,amount_total:299,
-				livemode:false,currency:'usd',status:'open',payment_status:'unpaid',payment_intent:null,
-				metadata:{purpose:'paintx-sandbox'},url:'https://checkout.stripe.com/c/pay/'+id};
+				livemode,currency:'usd',status:'open',payment_status:'unpaid',payment_intent:null,
+				metadata:{purpose:'paintx-'+p.mode},url:'https://checkout.stripe.com/c/pay/'+id};
 			sessions.push(session);
 			if (fault==='lost') throw Error('offline');
 			return session;
@@ -68,7 +70,7 @@ try {
 		const s=sessions.find(x=>path.split('/')[2]===x.id);
 		assert.ok(s);
 		if (path.includes('/line_items')) return {has_more:false,data:[{price:{id:fault==='price'?'other':price,
-			product,livemode:false},currency:'usd',amount_total:299,quantity:1}]};
+			product,livemode},currency:'usd',amount_total:299,quantity:1}]};
 		if (path.endsWith('/expire')) {
 			expireCalls++;
 			assert.ok(key==='expire-'+s.client_reference_id);
@@ -87,7 +89,7 @@ try {
 	const send=async (email,secret,id)=>{assert.ok(!mail.has(id));mail.add(id);};
 	const app=service(config,query,stripe,send);
 	const legacy=old(config,query,stripe,send);
-	const closed=service({...config,enabled:false,sandboxDeveloperAdmission:false,price:'price_changed'},query,stripe,send);
+	const closed=service({...config,enabled:false,publicAdmission:false,sandboxDeveloperAdmission:false,price:'price_changed'},query,stripe,send);
 	const call=(k,action,c,target=app,o=offer)=>rpc(p,k,action,c,o,async (_,options)=>{
 		const packet=JSON.parse(options.body);
 		const data=await target.call(packet);
@@ -95,13 +97,35 @@ try {
 	});
 	const event=async (s,type='checkout.session.completed')=>{
 		const id='evt_'+events.size;
-		const ev={id,type,livemode:false,data:{object:{...s}}};
+		const ev={id,type,livemode,data:{object:{...s}}};
 		events.set(id,ev);
 		const bytes=JSON.stringify(ev),t=now();
 		const sig=createHmac('sha256',hook).update(t+'.'+bytes).digest('hex');
 		const deliver=()=>app.webhook(utf8(bytes),'t='+t+',v1='+sig);
 		await deliver();await deliver();
 	};
+	if(process.env.GATE_OLD_CLIENT){
+		const {rpc:previous}=await import(process.env.GATE_OLD_CLIENT+'/src/js/unlimited/licensing/client.mjs');
+		const keys=await pair(), original=code(), before=posts;
+		const oldCall=(target,action,c,terms)=>previous(p,keys,action,c,terms,async(_,options)=>
+			Response.json(await target.call(JSON.parse(options.body))));
+		const quote=await oldCall(app,'quote');
+		const terms={...offer,resume:false,issuer:p.issuer};
+		assert.ok(quote.amount===terms.amount && quote.price===terms.price);
+		const created=await oldCall(app,'buy',original,terms);
+		for(const server of [legacy,app]){
+			await oldCall(server,'quote',original);
+			const resumed=await oldCall(server,'buy',original,{...terms,resume:true});
+			assert.ok(resumed.url===created.url);
+		}
+		assert.equal(posts,before+1);
+		await assert.rejects(call(keys,'cancel',original,legacy));
+		assert.equal(sessions.at(-1).status,'open');
+		assert.ok((await call(keys,'cancel',original)).expired);
+		assert.ok((await oldCall(legacy,'claim',original)).expired);
+		console.log('Previous client crossed deployment and rollback with one session');
+	}
+	const previousExpires=expireCalls;
 	const k=await pair(), a=code(), b=code();
 	const same=await call(k,'buy',a,legacy);
 	assert.ok((await call(k,'resume',a,closed)).url===same.url);
@@ -116,7 +140,7 @@ try {
 		fault=f;await assert.rejects(call(k,'cancel',a));
 	}
 	fault=null;s.payment_intent='pi_0';intentStatus='processing';
-	await assert.rejects(call(k,'cancel',a));assert.equal(expireCalls,0);
+	await assert.rejects(call(k,'cancel',a));assert.equal(expireCalls,previousExpires);
 	s.payment_intent=null;intentStatus='succeeded';
 	race=()=>{throw Error('timeout');};
 	await assert.rejects(call(k,'cancel',a),/PENDING/);assert.equal(s.status,'open');
