@@ -17,7 +17,7 @@ async function launch(first) {
 			const page = context.pages().find(p=>p.url()===home) || await context.waitForEvent('page');
 			await page.waitForURL(home);
 			await page.locator('#plus').getByText('DearPaint+',{exact:true}).waitFor();
-			assert.equal(await page.title(),'DearPaint');
+			assert.equal(await page.title(),'DearPaint — Make a little masterpiece.');
 			assert.equal(context.pages().filter(p=>p.url()===home).length,1);
 			await page.close();
 		}
