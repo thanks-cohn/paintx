@@ -22,9 +22,21 @@ async function restore(){
 	await page.click('#dp-license');
 	await page.locator('.dp-dialog input').fill(code);
 	await page.click('[data-action=redeem]');
-	if(mode==='combined'){
+	if(mode==='combined' || mode==='capacity'){
 		await expect(page.locator('[data-action=cancel]')).toHaveText('Cancel checkout and restore',{timeout:25000});
 		await page.click('[data-action=cancel]');
+	}
+	if(mode==='capacity'){
+		await expect(page.locator('.dp-dialog p')).toHaveText(
+			'Checkout cancelled. This license has reached its installation limit.',{timeout:45000});
+		const input=page.locator('.dp-dialog input');
+		await expect(input).toBeEnabled();
+		assert.ok(await input.inputValue()==='');
+		await page.keyboard.press('Escape');
+		await expect(page.locator('#dp-cancel')).toBeHidden();
+		await expect(page.locator('#dp-buy:enabled')).toHaveText('DearPaint+ $2.99');
+		console.log('Full license preserved after cancellation, correction and purchase available');
+		return;
 	}
 	await expect(page.locator('#dp-buy')).toBeHidden({timeout:25000});
 	await page.keyboard.press('Escape');
@@ -206,7 +218,7 @@ async function failures(){
 		await launch();
 		if(mode==='stale'){await staleActions();return;}
 		if(mode==='failures'){await failures();return;}
-		if(mode==='combined'){
+		if(mode==='combined' || mode==='capacity'){
 			const first=await buy();
 			await first.stripe.close();
 			await restore();
