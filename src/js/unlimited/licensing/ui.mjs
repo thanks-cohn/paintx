@@ -50,7 +50,7 @@ export function mountLicensing() {
 		</div><div class="choices" hidden><button data-action="keep">Keep checkout</button>
 		<button data-action="cancel">Cancel checkout</button></div>
 		<form method="dialog"><button>Close</button></form>`;
-	actions.prepend(buy, cancel, manage);
+	actions.prepend(buy, manage);
 	const normal = dialog.querySelector('.normal');
 	const choices = dialog.querySelector('.choices');
 	const keep = choices.querySelector('[data-action=keep]');
@@ -83,7 +83,8 @@ export function mountLicensing() {
 	function render() {
 		const paid = hasVerifiedLease();
 		buy.hidden = paid;
-		cancel.hidden = paid || !view.pending;
+		if (paid || !view.pending) cancel.remove();
+		else if (!cancel.isConnected) buy.after(cancel);
 		buy.textContent = view.pending ? 'Resume checkout' : 'DearPaint+ $2.99';
 		manage.textContent = paid ? 'Manage license' : 'Restore purchase';
 		dialog.querySelector('h2').textContent = confirming ? 'Cancel this checkout?' : paid ? 'DearPaint+' : 'Restore purchase';

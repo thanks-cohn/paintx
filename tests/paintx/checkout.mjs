@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHmac } from 'node:crypto';
 import { service } from '../../supabase/functions/paintx-licensing/service.mjs';
-import { pair, b64, utf8 } from '../../src/js/unlimited/licensing/premium-crypto.mjs';
+import { pair, b64, utf8, thumb } from '../../src/js/unlimited/licensing/premium-crypto.mjs';
 import { seal, profile, now, audience } from '../../src/js/unlimited/licensing/premium-contract.mjs';
 import { rpc } from '../../src/js/unlimited/licensing/client.mjs';
 
@@ -149,6 +149,7 @@ try {
 	}
 	console.log('Absent order fence, late legacy buy, expired escrow, missing and orphan session passed');
 	let paidCode;
+	const paidFixtures=[];
 	for(const phase of ['before','during','after']){
 		const key=await pair(), c=code(); paidCode=c;
 		await call(key,'buy',c);
@@ -157,6 +158,7 @@ try {
 		race=async x=>{pay(x);if(phase==='during')await event(x);throw Error('already paid');};
 		assert.ok((await call(key,'cancel',c)).paid);
 		const first=await call(key,'claim',c);
+		paidFixtures.push({code:c,license:first.license});
 		await event(current);await event(current,'checkout.session.expired');
 		assert.ok((await call(key,'claim',c)).activation===first.activation);
 		await app.drain();await app.drain();
@@ -170,7 +172,7 @@ try {
 	await call(buyer,'cancel',c);
 	const results=await Promise.allSettled([call(buyer,'claim',paidCode),call(buyer,'buy',code(),legacy)]);
 	assert.equal(results.filter(x=>x.status==='fulfilled').length,1);
-	const count=async()=>Number((await db`select count(*) as n from licensing.slots where license=(select license from licensing.orders where session=${sessions.at(-2).id})`)[0].n);
+	const count=async()=>Number((await db`select count(*) as n from licensing.slots where license=${paidFixtures.at(-1).license} and active`)[0].n);
 	let last,activation;
 	while(await count()<3){
 		last=await pair();activation=(await call(last,'claim',paidCode)).activation;
@@ -178,6 +180,26 @@ try {
 	assert.ok((await call(last,'claim',paidCode)).activation===activation);
 	await assert.rejects(call(await pair(),'claim',paidCode),/SLOTS/);
 	assert.equal(await count(),3);
+	const recovering=await pair(), abandoned=code();
+	await call(recovering,'buy',abandoned);
+	assert.ok((await call(recovering,'cancel',abandoned)).expired);
+	await assert.rejects(call(recovering,'claim',code()),/PENDING/);
+	await assert.rejects(call(recovering,'claim',paidCode),/SLOTS/);
+	assert.equal(await count(),3);
+	// Seed a previously disabled slot on another fixture. Never release an activation.
+	const inactive=paidFixtures[0], fp=await thumb(recovering.jwk);
+	await db`insert into licensing.slots values(${inactive.license},${fp},2,${crypto.randomUUID()},false)`;
+	await assert.rejects(call(recovering,'claim',inactive.code),/SLOTS/);
+	assert.equal((await db`select active from licensing.slots where fp=${fp}`)[0].active,false);
+	const eligible=paidFixtures[1];
+	// Drop the first response after allocation, then replay with a fresh request nonce.
+	await call(recovering,'claim',eligible.code);
+	const retry=await call(recovering,'claim',eligible.code);
+	const active=await db`select activation from licensing.slots where fp=${fp} and active`;
+	assert.equal(active.length,1);
+	assert.ok(active[0].activation===retry.activation);
+	assert.equal(await count(),3);
+	console.log('Cancellation then unknown, full, inactive and eligible recovery with retry passed');
 	console.log('Signed webhook ordering, single delivery, refund rejection, conflicting legacy buy/claim and slot capacity passed');
 } finally {
 	await db.end();

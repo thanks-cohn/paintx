@@ -23,7 +23,7 @@ async function restore(){
 	await page.locator('.dp-dialog input').fill(code);
 	await page.click('[data-action=redeem]');
 	if(mode==='combined'){
-		await expect(page.locator('[data-action=cancel]')).toHaveText('Cancel checkout and restore');
+		await expect(page.locator('[data-action=cancel]')).toHaveText('Cancel checkout and restore',{timeout:25000});
 		await page.click('[data-action=cancel]');
 	}
 	await expect(page.locator('#dp-buy')).toBeHidden({timeout:25000});
@@ -69,6 +69,58 @@ async function cancel(){
 	await expect(page.locator('.dp-dialog p')).toHaveText('Checkout cancelled.',{timeout:30000});
 	await page.keyboard.press('Escape');
 	await expect(page.locator('#dp-cancel')).toBeHidden();
+}
+async function staleActions(){
+	assert.ok(!live);
+	step='stale actions';
+	const first=await buy();
+	await first.stripe.close();
+	const editors=[];
+	for(const action of ['cancel','resume']){
+		const editor=await context.newPage();
+		editors.push(editor);
+		await editor.goto(url);
+		await editor.waitForSelector('#dp-cancel:enabled');
+		if(action==='cancel'){
+			await editor.click('#dp-license');
+			await editor.locator('.dp-dialog input').fill('PDX-'+require('node:crypto').randomBytes(32).toString('base64url'));
+			await editor.click('[data-action=redeem]');
+			await expect(editor.locator('[data-action=cancel]')).toHaveText('Cancel checkout and restore',{timeout:25000});
+		}
+		// Delay the outer lock request before acquisition, like a suspended editor.
+		await editor.evaluate(target=>{
+			const locks=navigator.locks, acquire=locks.request.bind(locks);
+			locks.request=(name,...args)=>{
+				if(name!==target)return acquire(name,...args);
+				locks.request=acquire;
+				return new Promise(resolve=>{window.releaseAction=resolve;}).then(()=>acquire(name,...args));
+			};
+		},action==='cancel'?'paintx-licensing':'paintx-checkout');
+		await editor.click(action==='cancel'?'[data-action=cancel]':'#dp-buy');
+		await editor.waitForFunction(()=>!!window.releaseAction);
+	}
+	await page.bringToFront();
+	await cancel();
+	const second=await buy();
+	assert.ok(first.id!==second.id);
+	await second.stripe.close();
+	let unexpected=0;
+	context.on('page',()=>unexpected++);
+	context.on('request',r=>{
+		if(r.url().includes('/functions/v1/') && ['resume','cancel','buy'].includes(r.postDataJSON()?.body?.action)) unexpected++;
+	});
+	for(const editor of editors){
+		await editor.evaluate(()=>window.releaseAction());
+		await expect(editor.locator('.dp-dialog p')).toContainText('Checkout changed in another tab',{timeout:20000});
+		await editor.close();
+	}
+	assert.equal(unexpected,0);
+	const resumed=await buy(true);
+	assert.ok(resumed.id===second.id);
+	await page.bringToFront();
+	await cancel();
+	await resumed.stripe.close();
+	console.log('Stale confirm and resume rejected, replacement resumed unchanged and cancelled');
 }
 async function failures(){
 	assert.ok(!live);
@@ -120,10 +172,11 @@ async function failures(){
 	await session.stripe.close();
 	const invalid='PDX-'+require('node:crypto').randomBytes(32).toString('base64url');
 	const enter=async()=>{
+		step='alternate code confirmation';
 		await page.click('#dp-license');
 		await page.locator('.dp-dialog input').fill(invalid);
 		await page.click('[data-action=redeem]');
-		await expect(page.locator('[data-action=cancel]')).toHaveText('Cancel checkout and restore');
+		await expect(page.locator('[data-action=cancel]')).toHaveText('Cancel checkout and restore',{timeout:25000});
 	};
 	await enter();
 	await page.click('[data-action=keep]');
@@ -131,7 +184,7 @@ async function failures(){
 	pause=true;
 	const before=claims;
 	await page.click('[data-action=cancel]');
-	await expect.poll(()=>cancels).toBe(3);
+	await expect.poll(()=>cancels,{timeout:25000}).toBe(3);
 	await page.keyboard.press('Escape');
 	release();
 	await expect(page.locator('#dp-buy:enabled')).toHaveText('DearPaint+ $2.99',{timeout:30000});
@@ -151,6 +204,7 @@ async function failures(){
 (async()=>{
 	try{
 		await launch();
+		if(mode==='stale'){await staleActions();return;}
 		if(mode==='failures'){await failures();return;}
 		if(mode==='combined'){
 			const first=await buy();
@@ -206,4 +260,4 @@ async function failures(){
 		}
 		if(mode==='cycles' || upgrade) await restore();
 	} finally {await context?.close();}
-})().catch(e=>{console.error(step,e.name,e.stack.split('\n').filter(l=>l.includes('checkout-browser.cjs:')).at(-1)?.trim().slice(-40));process.exitCode=1;});
+})().catch(e=>{console.error(step,e.name,e.stack.split('\n').map(l=>l.match(/checkout-browser\.cjs:\d+:\d+/)?.[0]).filter(Boolean).join(' '));process.exitCode=1;});

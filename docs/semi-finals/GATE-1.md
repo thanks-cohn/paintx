@@ -22,3 +22,43 @@ Independent git archives of 2bfc56e and 45593f6 used Node 24.22.3 and npm 11.19.
 - npm run lint passed in clean source. Ran node tests/paintx/NAME.mjs for entitlements (106 decisions), licensing, license-mail, sandbox-webhook, mascots and trust-path. All passed locally.
 - GATE_PG pointing to a private temporary socket and postgres@3.4.7 install, GATE_BASE to the baseline archive, node tests/paintx/checkout.mjs passed using disposable PostgreSQL 16. Simulations include late buys, stale attempts, rollback, processing, lost responses, commit failure, webhook ordering, refunds, capacity and conflicting legacy requests.
 - System Chromium failed before service worker startup. Browser qualification pending with Chrome for Testing. No rollout or approval.
+
+## Browser and collision checks after 990cb69
+
+Chrome for Testing 159.0.8154.6 installed with npx playwright install chromium --no-shell. Browser sessions used disposable profiles and the environment HTTPS proxy for online tests. No customer data used. Checked out source separately with git archive. Browser failures with the system Chromium launcher were isolated to missing extension worker startup.
+
+The free install matrix found an obscured toolbar item at 1920×1080 because the pending control was mounted even without a pending attempt. Now insert it after Buy only when applicable and remove it when cleared. No change to permissions, worker or payment logic. Rebuilt the sandbox package with node tools/extension.cjs and python3 tools/package.py. The extracted 123 files passed the sandbox audit. This is a sandbox test artifact only.
+
+- node tests/paintx/extension.cjs with the rebuilt extracted directory passed zoom and layout, image and text edits, undo, imports, project reopen, cancellation and PNG export offline. Premium suites initially failed on the free installation because paid tools were unavailable. In a separate disposable build using an ephemeral test root, signed installation-bound leases and offline browser profiles, UNLIMITED, COMPOSITE, RETOUCH, CLIPBOARD, CONTROLS and LAYERS passed, including Lasso, Clone and Heal. No test keys in release source or deliverables.
+- node tests/paintx/skins.cjs on the initial extraction passed both skins, startup preference, canvas comparison and Escape. node tests/paintx/notifications.cjs compared the extracted eee5263 parent and its original AlertifyJS library to the initial sandbox extraction. Both skins at 1280 and 533 matched screenshots, motion, layout, timers and dismissal. Live ZIP regression still required.
+- node tests/paintx/checkout-browser.cjs with the rebuilt extraction and single mode passed an unpaid sandbox purchase, browser restart, dismissed confirmation, malformed code, same-session resume, explicit cancellation, cross-tab update and unsaved artwork undo. Only redacted equality recorded. No production session created.
+- Disposable PostgreSQL recovery controls passed after adding a post-cancellation sequence with an unknown code, full capacity (3 active before and after), an already inactive fixture, then eligible recovery and lost-response retry with one matching activation. The test counts the paid fixture by license instead of array position. No slots were released.
+
+### Interim file ledger against 2bfc56e
+
+| Path | Change and evidence | Package impact |
+|---|---|---|
+| AGENTS.md | Modified branch and safety guidance, reviewed against active order | None |
+| SEMI-FINALS-CODEX-REQUEST.md | Added gate requirements and acceptance criteria, reviewed manually | None |
+| docs/semi-finals/GATE-1.md | Added running evidence and limitations, checked against Git and test outcomes | None |
+| extension/paintx.css | Modified narrow pending layout, exercised in both skins | CSS |
+| src/js/unlimited/licensing/client.mjs | Modified attempt identity, signed clearance and restore handling, exercised in checkout tests | JS bundle |
+| src/js/unlimited/licensing/ui.mjs | Modified pending control and confirmation lifecycle, tested layout and cross-tab updates | JS bundle |
+| supabase/functions/paintx-licensing/service.mjs | Modified lookup, expiry and settlement, exercised with disposable SQL and sandbox | Backend only |
+| supabase/migrations/20261230000001_attempts.sql | Added serialization and absent-attempt guards, tested locally | Database only |
+| tests/paintx/checkout-browser.cjs | Added installed checkout and collision tests, qualification in progress | None |
+| tests/paintx/checkout.mjs | Added disposable backend regression fixtures, passed | None |
+| tests/paintx/licensing.mjs | Modified resume expectations, passed | None |
+| tools/audit-premium.cjs | Modified sandbox validation, positive and negative controls passed | None |
+
+No deletions or renames. Regenerate against the final source before release. Preserve production v15 and the existing customer order. Sandbox approval, live deployment, deployed rollback rehearsal, owner artifact and sign-off remain outstanding.
+
+### Further sandbox evidence and next steps
+
+The rebuilt sandbox ZIP above has interim SHA-256 d0a907011ab2403f699147c6240e5948ef70ecb7fc2ff4b45aa903df972096aa. Do not distribute it as a live build. On its extraction, npm run lint on matching source and both additional checkout-browser.cjs modes passed.
+
+- failures dropped the original launch, injected an unsigned 503 expiry, retried via inspect and obtained signed clearance. Both narrow skins, keyboard focus, duplicate clicks, dismissal during cancellation with no subsequent claim, and a well-formed unknown code after clearance passed. The first repeat stopped during purchase after a claim response. Cancelled that test checkout through the original disposable profile. Repeated with 25-second waits for network-dependent confirmation and stricter redacted stack reporting. All assertions passed.
+- stale delayed two actions at the outer Web Lock before acquisition. The initial test instead held the checkout lock and correctly prevented a replacement. After correcting the suspension point, cancelling A and opening B in a separate editor left both delayed actions reporting stale status. No unexpected resume, cancel, buy or tab. B resumed with the same session and was then cancelled explicitly.
+- Read-only Supabase CLI functions download with --use-api retrieved production v15. All five files matched 2bfc56e after replacing the licensing import directory with ./ for the two flattened imports in each entry/service file. Repeated GATE_BASE pointing to that downloaded tree with the disposable PostgreSQL test and all rollback simulations passed. The CLI refused sandbox extraction outside the functions directory. The four extracted sandbox files matched the checkpoint. Full sandbox source extraction remains unverified.
+
+Next supply the existing approved sandbox mail recipient as PAINTX_V2_TEST_RECIPIENT in the test environment, verify against deployed metadata without printing values, and use only controlled test-mode purchases. Never rotate the recipient, deployed secrets or signing keys. Finish successful payment and restore, repeated use with the same profile, upgrade and remaining collision checks. Recheck the exact source, migration and rollback before any production operation. No live deployment, final ZIP, final ledger or approval yet.
