@@ -1,3 +1,5 @@
+> Historical record only. For the current submission use [SUBMISSION.md](SUBMISSION.md).
+
 # DearPaint 0.3.0 · commercial release record
 
 ## Scope and artifacts

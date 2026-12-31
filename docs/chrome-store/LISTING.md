@@ -33,9 +33,9 @@ Click the extension icon to start a new editor tab. On first installation, DearP
 
 Optional DearPaint+
 
-A $2.99 USD one-time purchase adds tools including lasso selection, clone, heal and batch conversion. No subscription or automatic renewal. Free editing and export remain available without an upgrade.
+A $2.99 one-time purchase (USD) adds tools including lasso selection, clone, heal and batch conversion. No subscription or automatic renewal. Free editing and export remain available without an upgrade.
 
-Choose DearPaint+ in the editor to pay through Stripe Checkout. Tinker and Company is the seller. Purchases are non-refundable except where required by law. After payment is verified, open a new editor tab to use the additional tools.
+Choose DearPaint+ in the editor to pay through Stripe Checkout. Tinker and Company is the seller. Purchases are non-refundable except where required by law. Closing Stripe leaves checkout pending. Resume it or choose Cancel checkout and wait for confirmation. After activation, save your work and refresh or open a new editor tab to see the additional tools.
 
 One license supports up to three installations. Keep the recovery email private and use Restore purchase on another installation. Activation and periodic verification require internet access. A signed license can work offline for up to 72 hours after issuance and normally refreshes after 24 hours.
 
